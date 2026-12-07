@@ -1,0 +1,369 @@
+{
+  "info": {
+    "_postman_id": "f8a1b2c3-d4e5-6789-abcd-ef0123456789",
+    "name": "Funkoshop API v1",
+    "description": "Colección alineada con [base-project.md](../base-project.md) §7 y endpoints implementados en el repo.\n\n**Prefijo:** `{{baseUrl}}` = `http://localhost:3000/api/v1`\n\n**Auth:** ejecuta *Login admin (dev)* o *Register* para guardar `accessToken` (colección + entorno).\n\n**Swagger:** `http://localhost:3000/api/docs`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api/v1"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "userId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "App",
+      "item": [
+        {
+          "name": "Hello (scaffold)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}",
+            "description": "Implementado. Ruta raíz del prefijo global (público)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login admin (dev)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const saveToken = (statusOk) => {",
+                  "  if (!statusOk) return;",
+                  "  const json = pm.response.json();",
+                  "  if (json.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', json.accessToken);",
+                  "    pm.environment.set('accessToken', json.accessToken);",
+                  "  }",
+                  "  if (json.user?.id) {",
+                  "    pm.collectionVariables.set('userId', json.user.id);",
+                  "    pm.environment.set('userId', json.user.id);",
+                  "  }",
+                  "};",
+                  "saveToken(pm.response.code === 200);",
+                  "pm.test('Login OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Implementado. Admin creado en `scripts/database/reset-and-init.sql`."
+          },
+          "response": []
+        },
+        {
+          "name": "Register (customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', json.accessToken);",
+                  "    pm.environment.set('accessToken', json.accessToken);",
+                  "  }",
+                  "  if (json.user?.id) {",
+                  "    pm.collectionVariables.set('userId', json.user.id);",
+                  "    pm.environment.set('userId', json.user.id);",
+                  "  }",
+                  "}",
+                  "pm.test('Created', () => pm.response.to.have.status(201));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{registerEmail}}\",\n  \"username\": \"{{registerUsername}}\",\n  \"fullName\": \"{{registerFullName}}\",\n  \"password\": \"{{registerPassword}}\",\n  \"passwordConfirm\": \"{{registerPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Implementado. Rol fijo `customer`."
+          },
+          "response": []
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const json = pm.response.json();",
+                  "  if (json.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', json.accessToken);",
+                  "    pm.environment.set('accessToken', json.accessToken);",
+                  "  }",
+                  "}",
+                  "pm.test('Login OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{loginEmail}}\",\n  \"password\": \"{{loginPassword}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Implementado."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh (v1.1 — planificado)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{baseUrl}}/auth/refresh",
+            "description": "**No implementado** (release 1.1)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "GET me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/me",
+            "description": "**Planificado** — módulo Users pendiente."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH me",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Nuevo nombre\",\n  \"avatarUrl\": null\n}"
+            },
+            "url": "{{baseUrl}}/users/me",
+            "description": "**Planificado**."
+          },
+          "response": []
+        },
+        {
+          "name": "GET users (admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["users"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ]
+            },
+            "description": "**Planificado**. Rol `admin`."
+          },
+          "response": []
+        },
+        {
+          "name": "GET user by id (admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/users/{{userId}}",
+            "description": "**Planificado**. Usa `userId` del login/register."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "GET categories",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories",
+            "description": "**Planificado**. Público."
+          },
+          "response": []
+        },
+        {
+          "name": "POST category (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nueva categoría\",\n  \"slug\": \"nueva-categoria\"\n}"
+            },
+            "url": "{{baseUrl}}/categories",
+            "description": "**Planificado**."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "GET products",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?page=1&limit=20&categorySlug=series-infantiles",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "categorySlug", "value": "series-infantiles" },
+                { "key": "categoryId", "value": "", "disabled": true },
+                { "key": "q", "value": "", "disabled": true, "description": "Fase 2" }
+              ]
+            },
+            "description": "**Planificado**. Listado paginado."
+          },
+          "response": []
+        },
+        {
+          "name": "GET product by id",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}",
+            "description": "**Planificado**."
+          },
+          "response": []
+        },
+        {
+          "name": "POST product (admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Avatar maestro del aire\",\n  \"description\": \"Funko Pop Avatar\",\n  \"priceAmount\": 35000,\n  \"imageUrl\": \"https://example.com/products/avatar.png\",\n  \"categoryId\": \"{{categoryId}}\",\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/products",
+            "description": "**Planificado**. `priceAmount` en pesos COP enteros."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH product (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priceAmount\": 36000,\n  \"active\": true\n}"
+            },
+            "url": "{{baseUrl}}/products/{{productId}}",
+            "description": "**Planificado**."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE product (admin, soft)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}",
+            "description": "**Planificado**. Soft delete (`deleted_at`)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health (planificado)",
+      "item": [
+        {
+          "name": "GET health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "**Planificado** (F-01 nest-backend HealthModule)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET ready",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/ready",
+            "description": "**Planificado**. Comprueba BD."
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

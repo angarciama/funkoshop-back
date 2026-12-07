@@ -8,6 +8,7 @@ Backend del e-commerce **Funkoshop** (figuras Funko Pop). Proyecto **greenfield*
 |---------|-----------|
 | [documentation/base-project.md](./documentation/base-project.md) | Visión, dominio, MVP, modelo de datos, API v1 |
 | [documentation/nest-backend.md](./documentation/nest-backend.md) | Nest + Prisma cliente, SQL init, módulos, tests |
+| [documentation/postman/](./documentation/postman/) | Colección y entorno Postman (API v1) |
 
 ## Stack
 
@@ -45,8 +46,9 @@ pnpm exec prisma db pull   # tras aplicar el SQL
 pnpm exec prisma generate
 ```
 
-- API (objetivo): `http://localhost:3000/api/v1`
-- Swagger (objetivo): `http://localhost:3000/api/docs`
+- API: `http://localhost:3000/api/v1`
+- Swagger UI: `http://localhost:3000/api/docs`
+- OpenAPI JSON: `http://localhost:3000/api/docs-json`
 
 ## Licencia
 
