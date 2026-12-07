@@ -336,7 +336,8 @@ pnpm test:e2e
     "start": "nest start",
     "start:dev": "nest start --watch",
     "build": "nest build",
-    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint": "biome check ./src ./test",
+    "lint:ci": "biome ci ./src ./test",
     "test": "jest",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "prisma:generate": "prisma generate",
@@ -355,7 +356,7 @@ pnpm test:e2e
 Pipeline mínimo senior:
 
 1. `corepack enable` y `pnpm install --frozen-lockfile`
-2. `pnpm lint`
+2. `pnpm lint:ci`
 3. Servicio `postgres` en job
 4. `pnpm exec prisma migrate deploy`
 5. `pnpm test` + `pnpm test:e2e`
