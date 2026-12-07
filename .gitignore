@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+
+# Build
+dist/
+build/
+*.tsbuildinfo
+
+# Environment (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test / coverage
+coverage/
+.nyc_output/
+.vitest/
+
+# Runtime
+*.pid
+*.seed
+*.pid.lock
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDEs
+.idea/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# Optional: uncomment to ignore local VS Code config
+# .vscode/
+
+# Docker (local overrides)
+docker-compose.override.yml
+
+# Prisma
+# Migrations should be committed; do not ignore prisma/migrations/
+
+# NestJS Observe (local link artifacts, if any)
+.observe/
