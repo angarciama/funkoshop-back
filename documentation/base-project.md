@@ -84,10 +84,13 @@ flowchart LR
 | Rol | Descripción | Origen conceptual legacy |
 |-----|-------------|---------------------------|
 | **Visitante** | Navega catálogo sin cuenta | Rutas `/`, `/product-detail/:id` |
-| **CUSTOMER** | Compra / cuenta propia (`category_user_id: 2`, “usuario”) | Registro navbar |
-| **ADMIN** | Gestiona catálogo (`category_user_id: 1`, “Administrador”) | `/user/admin-register` en legacy — **en producción no habrá registro admin público** |
+| **customer** (`roles.code`) | Compra / cuenta propia (legacy “usuario”) | Registro navbar |
+| **admin** | Gestiona catálogo (legacy “Administrador”) | `/user/admin-register` en legacy — **sin registro admin público** |
+| **operator** | Reservado (soporte/logística futuro) | — |
 
-**Regla de seguridad (mejora sobre legacy):** el primer `ADMIN` se crea por **seed/CLI** o variable de entorno en desarrollo; el registro público asigna siempre `CUSTOMER`.
+En API y JWT se usan los **códigos en minúsculas** de `roles.code`. La documentación heredada puede mencionar `CUSTOMER` / `ADMIN` como alias conceptual.
+
+**Regla de seguridad:** el admin de desarrollo se crea en **`scripts/database/reset-and-init.sql`**; el registro público asigna siempre el rol `customer`.
 
 ---
 
@@ -137,10 +140,17 @@ Diseño nuevo; inspirado en tablas `products`, `category_product`, `users` del d
 
 ```mermaid
 erDiagram
-  users ||--o{ products : "created_by optional"
+  roles ||--o{ users : role_id
   categories ||--o{ products : category_id
   users ||--o{ cart_items : "fase 2"
   products ||--o{ cart_items : "fase 2"
+
+  roles {
+    uuid id PK
+    string code UK
+    string name
+    timestamptz created_at
+  }
 
   users {
     uuid id PK
@@ -148,7 +158,7 @@ erDiagram
     string username UK
     string full_name
     string password_hash
-    enum role
+    uuid role_id FK
     string avatar_url nullable
     timestamptz created_at
     timestamptz updated_at
@@ -165,7 +175,7 @@ erDiagram
     uuid id PK
     string name
     text description
-    bigint price_cents
+    int price_amount
     string image_url
     uuid category_id FK
     boolean active
@@ -175,11 +185,13 @@ erDiagram
   }
 ```
 
+**IDs:** UUID **v7** en PostgreSQL 18 (`uuidv7()`). **Roles:** `customer`, `admin`, `operator` por `roles.code`. DDL y seeds de desarrollo en `scripts/database/reset-and-init.sql` (ver [nest-backend.md](./nest-backend.md)).
+
 ### 6.1 Precios
 
 Legacy: `price int` (ej. `35000` COP). En el nuevo sistema:
 
-- **`price_cents`** o **`price_amount`** + moneda `COP` — documentar una sola convención en el código.
+- **`price_amount`** (entero, pesos COP sin decimales) + moneda implícita `COP`.
 - La API devuelve entero en centavos o pesos enteros; el front formatea con separador de miles (legacy: `toThousand`).
 
 ### 6.2 Categorías semilla (dominio legacy)
@@ -267,13 +279,13 @@ No replicar el shape legacy `{ count, products: [{ products: {...} }] }` usado p
 |------|------------|
 | Runtime | Node.js LTS |
 | Framework | NestJS |
-| ORM | Prisma **o** TypeORM (elegir al iniciar repo) |
-| BD | PostgreSQL 15+ |
-| Validación | `class-validator` + `class-transformer` |
-| Auth | `@nestjs/jwt`, Passport |
+| ORM | **Prisma** (cliente; DDL inicial en SQL versionado) |
+| BD | **PostgreSQL 18** (Docker Compose) |
+| Validación | `class-validator` / Standard Schema (Zod) según módulo |
+| Auth | `@nestjs/jwt`, Passport; JWT incluye `roles.code` |
 | Docs | `@nestjs/swagger` |
-| Tests | Jest unit + e2e (Supertest + DB test) |
-| Contenedores | Docker Compose: `postgres` (+ Adminer opcional) |
+| Tests | **Vitest** unit + e2e (Supertest + DB test) |
+| Contenedores | `docker-compose.yml` → `postgres:18-alpine` |
 
 ### 8.2 Estructura de carpetas prevista
 
@@ -296,7 +308,8 @@ funkoshop-back/
       users/
       categories/
       products/
-  prisma/                    # si Prisma
+  prisma/                    # schema.prisma + generate
+  scripts/database/          # reset-and-init.sql (MVP)
   docker-compose.yml
   .env.example
   README.md
@@ -306,9 +319,9 @@ funkoshop-back/
 
 - Controllers delgados; lógica en services; acceso a datos en repositorios o Prisma service.
 - DTOs de entrada/salida; nunca devolver entidades con `password_hash`.
-- Guards: `JwtAuthGuard`, `RolesGuard` con `@Roles('ADMIN')`.
+- Guards: `JwtAuthGuard`, `RolesGuard` con `@Roles('admin')` (códigos de `roles.code`).
 - Config validada al arranque (`DATABASE_URL`, `JWT_SECRET`, `PORT`, `CORS_ORIGINS`).
-- Migraciones versionadas; seeds idempotentes para categorías y admin dev.
+- Esquema MVP vía SQL reproducible; evolución con migraciones SQL o Prisma migrate (una política).
 - Logging estructurado; correlation id en requests (interceptor).
 - `helmet`, rate limit en auth (`@nestjs/throttler`).
 - CORS restringido a orígenes conocidos (no `cors()` abierto como en legacy).
@@ -360,7 +373,7 @@ El legacy combinaba tienda EJS y React en el mismo monorepo hermano; **este repo
 | Fase | Entregable | Duración orientativa |
 |------|------------|----------------------|
 | **0** | Repo Nest, Docker Postgres, config, health, README | 1–2 días |
-| **1** | Prisma/TypeORM, migración inicial, seeds categorías + admin dev | 1–2 días |
+| **1** | Prisma client, SQL init (`reset-and-init.sql`), generate | 1–2 días |
 | **2** | Auth + users/me + guards | 2–3 días |
 | **3** | Categories + Products CRUD + Swagger | 2–3 días |
 | **4** | E2E auth/products + CI lint/test | 1–2 días |
@@ -373,14 +386,15 @@ El legacy combinaba tienda EJS y React en el mismo monorepo hermano; **este repo
 ```env
 NODE_ENV=development
 PORT=3000
-DATABASE_URL=postgresql://user:pass@localhost:5432/funkoshop
-JWT_SECRET=change-me
+POSTGRES_PORT=5432
+DATABASE_URL=postgresql://funkoshop:funkoshop@localhost:5432/funkoshop?schema=public
+JWT_SECRET=change-me-use-at-least-32-chars-in-production
 JWT_ACCESS_EXPIRES_IN=15m
 JWT_REFRESH_EXPIRES_IN=7d
 CORS_ORIGINS=http://localhost:5173,http://localhost:3000
-SEED_ADMIN_EMAIL=admin@funkoshop.local
-SEED_ADMIN_PASSWORD=ChangeMe123!
 ```
+
+Credenciales del admin dev tras `reset-and-init.sql`: `admin@funkoshop.local` / `ChangeMe123!` (ver [nest-backend.md](./nest-backend.md)).
 
 ---
 
@@ -391,7 +405,7 @@ SEED_ADMIN_PASSWORD=ChangeMe123!
 - [ ] Cliente puede registrarse, iniciar sesión y ver/editar su perfil.
 - [ ] Swagger describe el 100 % de endpoints MVP.
 - [ ] Suite e2e cubre registro, login, CRUD producto como admin, 401/403 en rutas protegidas.
-- [ ] `docker compose up` + migración + seed documentados en README.
+- [ ] `docker compose up` + SQL init documentados en README.
 
 ---
 
@@ -415,4 +429,4 @@ Inicializar el repositorio `funkoshop-back` según §8.2: Nest CLI, PostgreSQL e
 
 ---
 
-*Documento generado a partir de análisis estático de `../funkoshop`. No sustituye ADRs ni OpenAPI generado; debe actualizarse cuando cambien decisiones de stack (Prisma vs TypeORM) o alcance del MVP.*
+*Documento generado a partir de análisis estático de `../funkoshop`. No sustituye ADRs ni OpenAPI generado; actualizar cuando cambien alcance del MVP o política de migraciones.*

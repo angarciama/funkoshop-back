@@ -1,40 +1,52 @@
 # Funkoshop Back
 
-Backend del e-commerce **Funkoshop** (figuras Funko Pop). Proyecto **greenfield**: API REST con **NestJS** y **PostgreSQL**. Sin migración desde el repositorio legacy [`../funkoshop`](../funkoshop).
+Backend del e-commerce **Funkoshop** (figuras Funko Pop). Proyecto **greenfield**: API REST con **NestJS** y **PostgreSQL 18**. Sin migración desde el legacy [`../funkoshop`](../funkoshop).
 
 ## Documentación
 
 | Archivo | Contenido |
 |---------|-----------|
 | [documentation/base-project.md](./documentation/base-project.md) | Visión, dominio, MVP, modelo de datos, API v1 |
-| [documentation/nest-backend.md](./documentation/nest-backend.md) | Implementación NestJS + Prisma: bootstrap, schema, módulos, tests |
+| [documentation/nest-backend.md](./documentation/nest-backend.md) | Nest + Prisma cliente, SQL init, módulos, tests |
 
-## Stack (objetivo)
+## Stack
 
-- NestJS  
-- PostgreSQL 16  
-- Prisma  
-- JWT + roles `CUSTOMER` | `ADMIN`  
+- NestJS 12 (ESM, Vitest, Biome)
+- PostgreSQL 18 (`uuidv7()`, tabla `roles`)
+- Prisma (acceso a datos; esquema MVP en SQL)
+- JWT + roles por `roles.code` (`customer`, `admin`, `operator`)
 - OpenAPI (Swagger)
 
-## Estado del repositorio
+## Base de datos (local)
 
-En preparación: solo documentación. El código se generará según `documentation/nest-backend.md`.
+```bash
+docker compose up -d
+# Copiar variables de entorno (ver documentation/base-project.md §12)
+export DATABASE_URL=postgresql://funkoshop:funkoshop@localhost:5432/funkoshop?schema=public
+psql "$DATABASE_URL" -f scripts/database/reset-and-init.sql
+```
 
-## Quick start (cuando exista el código)
+Admin de desarrollo (tras el script): `admin@funkoshop.local` / `ChangeMe123!` (ver [nest-backend.md](./documentation/nest-backend.md#5-seeds-y-credenciales-de-desarrollo)).
+
+## Desarrollo API
 
 ```bash
 corepack enable
-cp .env.example .env
-docker compose up -d
 pnpm install
-pnpm exec prisma migrate dev
-pnpm exec prisma db seed
 pnpm start:dev
+pnpm lint
+pnpm test
 ```
 
-- API: `http://localhost:3000/api/v1`  
-- Swagger: `http://localhost:3000/api/docs`
+Cuando se añada Prisma:
+
+```bash
+pnpm exec prisma db pull   # tras aplicar el SQL
+pnpm exec prisma generate
+```
+
+- API (objetivo): `http://localhost:3000/api/v1`
+- Swagger (objetivo): `http://localhost:3000/api/docs`
 
 ## Licencia
 
