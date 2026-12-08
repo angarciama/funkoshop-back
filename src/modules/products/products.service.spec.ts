@@ -1,0 +1,90 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Test, type TestingModule } from '@nestjs/testing';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { ProductsService } from './products.service.js';
+
+describe('ProductsService', () => {
+  let service: ProductsService;
+
+  const prisma = {
+    product: {
+      findMany: vi.fn(),
+      count: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+    },
+    category: {
+      findFirst: vi.fn(),
+    },
+  };
+
+  const category = {
+    id: 'cat-1',
+    name: 'series infantiles',
+    slug: 'series-infantiles',
+    active: true,
+    deletedAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  const product = {
+    id: 'prod-1',
+    name: 'Avatar',
+    description: 'Funko',
+    priceAmount: 35000,
+    imageUrl: 'https://example.com/a.png',
+    active: true,
+    deletedAt: null,
+    categoryId: 'cat-1',
+    category,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [ProductsService, { provide: PrismaService, useValue: prisma }],
+    }).compile();
+    service = module.get(ProductsService);
+  });
+
+  it('findAll rejects categoryId and categorySlug together', async () => {
+    await expect(
+      service.findAll({ page: 1, limit: 20, categoryId: 'cat-1', categorySlug: 'x' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('create requires available category', async () => {
+    prisma.category.findFirst.mockResolvedValue(null);
+    await expect(
+      service.create({
+        name: 'X',
+        description: 'Y',
+        priceAmount: 1000,
+        imageUrl: 'https://example.com/x.png',
+        categoryId: 'missing',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('remove soft-deletes product', async () => {
+    prisma.product.findFirst.mockResolvedValue({ id: 'prod-1' });
+    prisma.product.update.mockResolvedValue(product);
+
+    await service.remove('prod-1');
+
+    expect(prisma.product.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ active: false, deletedAt: expect.any(Date) }),
+      }),
+    );
+  });
+
+  it('findOne throws when not in catalog', async () => {
+    prisma.product.findFirst.mockResolvedValue(null);
+    await expect(service.findOne('missing')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
