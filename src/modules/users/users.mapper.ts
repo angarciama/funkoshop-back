@@ -11,6 +11,7 @@ export function toUserResponseDto(user: UserWithRole): UserResponseDto {
     fullName: user.fullName,
     role: user.role.code,
     avatarUrl: user.avatarUrl,
+    active: user.active,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   };

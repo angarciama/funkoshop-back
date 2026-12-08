@@ -19,14 +19,21 @@ describe('ProductsService', () => {
     },
   };
 
+  const actorId = 'admin-user-id';
+
   const category = {
     id: 'cat-1',
     name: 'series infantiles',
     slug: 'series-infantiles',
     active: true,
+    deleted: false,
     deletedAt: null,
+    createdById: actorId,
+    updatedById: null,
+    deletedById: null,
+    description: '',
     createdAt: new Date(),
-    updatedAt: new Date(),
+    updatedAt: null,
   };
 
   const product = {
@@ -36,11 +43,15 @@ describe('ProductsService', () => {
     priceAmount: 35000,
     imageUrl: 'https://example.com/a.png',
     active: true,
+    deleted: false,
     deletedAt: null,
+    createdById: actorId,
+    updatedById: null,
+    deletedById: null,
     categoryId: 'cat-1',
     category,
     createdAt: new Date(),
-    updatedAt: new Date(),
+    updatedAt: null,
   };
 
   beforeEach(async () => {
@@ -60,25 +71,32 @@ describe('ProductsService', () => {
   it('create requires available category', async () => {
     prisma.category.findFirst.mockResolvedValue(null);
     await expect(
-      service.create({
-        name: 'X',
-        description: 'Y',
-        priceAmount: 1000,
-        imageUrl: 'https://example.com/x.png',
-        categoryId: 'missing',
-      }),
+      service.create(
+        {
+          name: 'X',
+          description: 'Y',
+          priceAmount: 1000,
+          imageUrl: 'https://example.com/x.png',
+          categoryId: 'missing',
+        },
+        actorId,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('remove soft-deletes product', async () => {
-    prisma.product.findFirst.mockResolvedValue({ id: 'prod-1' });
+  it('softDelete marks product deleted', async () => {
+    prisma.product.findFirst.mockResolvedValue({ id: 'prod-1', active: true, deleted: false });
     prisma.product.update.mockResolvedValue(product);
 
-    await service.remove('prod-1');
+    await service.softDelete('prod-1', actorId);
 
     expect(prisma.product.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ active: false, deletedAt: expect.any(Date) }),
+        data: expect.objectContaining({
+          active: false,
+          deleted: true,
+          deletedBy: { connect: { id: actorId } },
+        }),
       }),
     );
   });

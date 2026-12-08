@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class CreateCategoryDto {
   @ApiProperty({ example: 'series infantiles' })
@@ -16,4 +16,10 @@ export class CreateCategoryDto {
     message: 'slug must be lowercase kebab-case (e.g. series-infantiles)',
   })
   slug!: string;
+
+  @ApiPropertyOptional({ default: '' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
 }

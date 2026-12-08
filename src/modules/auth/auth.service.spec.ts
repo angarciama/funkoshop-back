@@ -5,16 +5,19 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthService } from './auth.service.js';
 import { PasswordService } from './password.service.js';
 
+const usableRole = { code: 'customer', active: true, deleted: false };
+
 describe('AuthService', () => {
   let service: AuthService;
 
   const prisma = {
-    role: { findUnique: vi.fn() },
+    role: { findFirst: vi.fn() },
     user: {
       findFirst: vi.fn(),
       findUnique: vi.fn(),
       create: vi.fn(),
     },
+    $queryRaw: vi.fn().mockResolvedValue([{ id: 'user-1' }]),
   };
 
   const passwords = {
@@ -42,7 +45,7 @@ describe('AuthService', () => {
 
   describe('register', () => {
     it('assigns customer role and returns token', async () => {
-      prisma.role.findUnique.mockResolvedValue({ id: 'role-1', code: 'customer' });
+      prisma.role.findFirst.mockResolvedValue({ id: 'role-1', code: 'customer' });
       prisma.user.findFirst.mockResolvedValue(null);
       passwords.hash.mockResolvedValue('argon-hash');
       prisma.user.create.mockResolvedValue({
@@ -51,7 +54,9 @@ describe('AuthService', () => {
         username: 'alice',
         fullName: 'Alice',
         avatarUrl: null,
-        role: { code: 'customer' },
+        active: true,
+        deleted: false,
+        role: usableRole,
       });
 
       const result = await service.register({
@@ -64,7 +69,11 @@ describe('AuthService', () => {
 
       expect(prisma.user.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ roleId: 'role-1', email: 'a@b.co' }),
+          data: expect.objectContaining({
+            id: 'user-1',
+            email: 'a@b.co',
+            createdBy: { connect: { id: 'user-1' } },
+          }),
         }),
       );
       expect(result.accessToken).toBe('token');
@@ -72,7 +81,7 @@ describe('AuthService', () => {
     });
 
     it('throws when email exists', async () => {
-      prisma.role.findUnique.mockResolvedValue({ id: 'role-1', code: 'customer' });
+      prisma.role.findFirst.mockResolvedValue({ id: 'role-1', code: 'customer' });
       prisma.user.findFirst.mockResolvedValue({ email: 'a@b.co', username: 'other' });
 
       await expect(
@@ -106,7 +115,9 @@ describe('AuthService', () => {
         fullName: 'Admin',
         avatarUrl: null,
         passwordHash: '$2b$hash',
-        role: { code: 'admin' },
+        active: true,
+        deleted: false,
+        role: { code: 'admin', active: true, deleted: false },
       });
       passwords.verify.mockResolvedValue(true);
 

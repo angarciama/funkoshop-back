@@ -19,9 +19,12 @@ export class UserResponseDto {
   @ApiProperty({ nullable: true })
   avatarUrl!: string | null;
 
+  @ApiProperty({ example: true })
+  active!: boolean;
+
   @ApiProperty()
   createdAt!: Date;
 
-  @ApiProperty()
-  updatedAt!: Date;
+  @ApiProperty({ nullable: true })
+  updatedAt!: Date | null;
 }

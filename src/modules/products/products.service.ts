@@ -1,5 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { auditOnCreate, auditOnUpdate } from '../../common/domain/audit.constants.js';
+import { catalogRowWhere, notDeletedWhere } from '../../common/domain/catalog.constants.js';
+import {
+  disableCatalogRow,
+  enableCatalogRow,
+  softDeleteCatalogRow,
+} from '../../common/domain/catalog-lifecycle.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
 import type { ListProductsQueryDto } from './dto/list-products-query.dto.js';
@@ -7,16 +14,6 @@ import type { PaginatedProductsResponseDto } from './dto/paginated-products-resp
 import type { ProductResponseDto } from './dto/product-response.dto.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
 import { toProductResponseDto } from './products.mapper.js';
-
-const catalogProductWhere = {
-  deletedAt: null,
-  active: true,
-} as const;
-
-const catalogCategoryWhere = {
-  deletedAt: null,
-  active: true,
-} as const;
 
 const productInclude = { category: true } as const;
 
@@ -30,15 +27,15 @@ export class ProductsService {
     }
 
     const where: Prisma.ProductWhereInput = {
-      ...catalogProductWhere,
-      category: catalogCategoryWhere,
+      ...catalogRowWhere,
+      category: catalogRowWhere,
     };
 
     if (query.categoryId) {
       where.categoryId = query.categoryId;
     }
     if (query.categorySlug) {
-      where.category = { ...catalogCategoryWhere, slug: query.categorySlug.trim().toLowerCase() };
+      where.category = { ...catalogRowWhere, slug: query.categorySlug.trim().toLowerCase() };
     }
 
     const page = query.page;
@@ -71,8 +68,8 @@ export class ProductsService {
     const product = await this.prisma.product.findFirst({
       where: {
         id,
-        ...catalogProductWhere,
-        category: catalogCategoryWhere,
+        ...catalogRowWhere,
+        category: catalogRowWhere,
       },
       include: productInclude,
     });
@@ -82,7 +79,7 @@ export class ProductsService {
     return toProductResponseDto(product);
   }
 
-  async create(dto: CreateProductDto): Promise<ProductResponseDto> {
+  async create(dto: CreateProductDto, actorId: string): Promise<ProductResponseDto> {
     await this.assertCategoryAvailable(dto.categoryId);
 
     const product = await this.prisma.product.create({
@@ -91,16 +88,23 @@ export class ProductsService {
         description: dto.description.trim(),
         priceAmount: dto.priceAmount,
         imageUrl: dto.imageUrl.trim(),
-        categoryId: dto.categoryId,
         active: dto.active ?? true,
+        category: { connect: { id: dto.categoryId } },
+        ...auditOnCreate(actorId),
       },
       include: productInclude,
     });
     return toProductResponseDto(product);
   }
 
-  async update(id: string, dto: UpdateProductDto): Promise<ProductResponseDto> {
-    await this.assertProductManageable(id);
+  async update(id: string, dto: UpdateProductDto, actorId: string): Promise<ProductResponseDto> {
+    const existing = await this.prisma.product.findFirst({
+      where: { id, ...notDeletedWhere },
+      include: productInclude,
+    });
+    if (!existing) {
+      throw new NotFoundException('product not found');
+    }
 
     if (dto.categoryId !== undefined) {
       await this.assertCategoryAvailable(dto.categoryId);
@@ -119,21 +123,18 @@ export class ProductsService {
     if (dto.imageUrl !== undefined) {
       data.imageUrl = dto.imageUrl.trim();
     }
-    if (dto.active !== undefined) {
-      data.active = dto.active;
-    }
     if (dto.categoryId !== undefined) {
       data.category = { connect: { id: dto.categoryId } };
     }
 
     if (Object.keys(data).length === 0) {
-      return this.findOneForAdmin(id);
+      return toProductResponseDto(existing);
     }
 
     try {
       const product = await this.prisma.product.update({
         where: { id },
-        data,
+        data: { ...data, ...auditOnUpdate(actorId) },
         include: productInclude,
       });
       return toProductResponseDto(product);
@@ -145,20 +146,23 @@ export class ProductsService {
     }
   }
 
-  async remove(id: string): Promise<void> {
-    await this.assertProductManageable(id);
-    await this.prisma.product.update({
-      where: { id },
-      data: {
-        active: false,
-        deletedAt: new Date(),
-      },
-    });
+  async enable(id: string, actorId: string): Promise<ProductResponseDto> {
+    const product = await enableCatalogRow(this.prisma.product, id, actorId, 'product not found');
+    return this.toProductWithCategory(product.id);
   }
 
-  private async findOneForAdmin(id: string): Promise<ProductResponseDto> {
+  async disable(id: string, actorId: string): Promise<ProductResponseDto> {
+    const product = await disableCatalogRow(this.prisma.product, id, actorId, 'product not found');
+    return this.toProductWithCategory(product.id);
+  }
+
+  async softDelete(id: string, actorId: string): Promise<void> {
+    await softDeleteCatalogRow(this.prisma.product, id, actorId, 'product not found');
+  }
+
+  private async toProductWithCategory(id: string): Promise<ProductResponseDto> {
     const product = await this.prisma.product.findFirst({
-      where: { id, deletedAt: null },
+      where: { id, ...notDeletedWhere },
       include: productInclude,
     });
     if (!product) {
@@ -167,19 +171,9 @@ export class ProductsService {
     return toProductResponseDto(product);
   }
 
-  private async assertProductManageable(id: string): Promise<void> {
-    const product = await this.prisma.product.findFirst({
-      where: { id, deletedAt: null },
-      select: { id: true },
-    });
-    if (!product) {
-      throw new NotFoundException('product not found');
-    }
-  }
-
   private async assertCategoryAvailable(categoryId: string): Promise<void> {
     const category = await this.prisma.category.findFirst({
-      where: { id: categoryId, ...catalogCategoryWhere },
+      where: { id: categoryId, ...catalogRowWhere },
       select: { id: true },
     });
     if (!category) {

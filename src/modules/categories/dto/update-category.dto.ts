@@ -18,4 +18,10 @@ export class UpdateCategoryDto {
     message: 'slug must be lowercase kebab-case (e.g. series-infantiles)',
   })
   slug?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
 }

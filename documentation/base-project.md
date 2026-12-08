@@ -169,7 +169,7 @@ erDiagram
     string name
     string slug UK
     boolean active
-    timestamptz deleted_at nullable
+    bool deleted
     timestamptz created_at
     timestamptz updated_at
   }
@@ -182,7 +182,7 @@ erDiagram
     string image_url
     uuid category_id FK
     boolean active
-    timestamptz deleted_at nullable
+    bool deleted
     timestamptz created_at
     timestamptz updated_at
   }
@@ -397,7 +397,7 @@ JWT_REFRESH_EXPIRES_IN=7d
 CORS_ORIGINS=http://localhost:5173,http://localhost:3000
 ```
 
-Credenciales del admin dev tras `reset-and-init.sql`: `admin@funkoshop.local` / `ChangeMe123!` (ver [nest-backend.md](./nest-backend.md)).
+Usuarios dev tras `reset-and-init.sql`: `admin@`, `customer@`, `operator@` en `funkoshop.local` — password `ChangeMe123!` (ver [nest-backend.md](./nest-backend.md) §5).
 
 ---
 

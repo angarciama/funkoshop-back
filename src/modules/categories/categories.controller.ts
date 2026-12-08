@@ -21,8 +21,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import type { RequestUser } from '../auth/auth.types.js';
 import { CategoriesService } from './categories.service.js';
 import { CategoryResponseDto } from './dto/category-response.dto.js';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
@@ -63,8 +65,11 @@ export class CategoriesController {
   @ApiConflictResponse({ description: 'slug duplicado' })
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
-  create(@Body() body: CreateCategoryDto): Promise<CategoryResponseDto> {
-    return this.categories.create(body);
+  create(
+    @CurrentUser() user: RequestUser,
+    @Body() body: CreateCategoryDto,
+  ): Promise<CategoryResponseDto> {
+    return this.categories.create(body, user.id);
   }
 
   @Patch(':id')
@@ -76,10 +81,39 @@ export class CategoriesController {
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
   update(
+    @CurrentUser() user: RequestUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateCategoryDto,
   ): Promise<CategoryResponseDto> {
-    return this.categories.update(id, body);
+    return this.categories.update(id, body, user.id);
+  }
+
+  @Post(':id/enable')
+  @Roles('admin')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: CategoryResponseDto })
+  @ApiNotFoundResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  enable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CategoryResponseDto> {
+    return this.categories.enable(id, user.id);
+  }
+
+  @Post(':id/disable')
+  @Roles('admin')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: CategoryResponseDto })
+  @ApiNotFoundResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  disable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CategoryResponseDto> {
+    return this.categories.disable(id, user.id);
   }
 
   @Delete(':id')
@@ -87,10 +121,10 @@ export class CategoriesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('access-token')
   @ApiNotFoundResponse()
-  @ApiNoContentResponse({ description: 'Soft delete: active=false y deleted_at' })
+  @ApiNoContentResponse({ description: 'Baja lógica: deleted=true y active=false' })
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
-  remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.categories.remove(id);
+  remove(@CurrentUser() user: RequestUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.categories.softDelete(id, user.id);
   }
 }

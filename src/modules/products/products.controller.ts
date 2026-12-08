@@ -21,8 +21,10 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import type { RequestUser } from '../auth/auth.types.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { ListProductsQueryDto } from './dto/list-products-query.dto.js';
 import { PaginatedProductsResponseDto } from './dto/paginated-products-response.dto.js';
@@ -56,8 +58,11 @@ export class ProductsController {
   @ApiCreatedResponse({ type: ProductResponseDto })
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
-  create(@Body() body: CreateProductDto): Promise<ProductResponseDto> {
-    return this.products.create(body);
+  create(
+    @CurrentUser() user: RequestUser,
+    @Body() body: CreateProductDto,
+  ): Promise<ProductResponseDto> {
+    return this.products.create(body, user.id);
   }
 
   @Patch(':id')
@@ -68,21 +73,50 @@ export class ProductsController {
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
   update(
+    @CurrentUser() user: RequestUser,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateProductDto,
   ): Promise<ProductResponseDto> {
-    return this.products.update(id, body);
+    return this.products.update(id, body, user.id);
+  }
+
+  @Post(':id/enable')
+  @Roles('admin')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: ProductResponseDto })
+  @ApiNotFoundResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  enable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProductResponseDto> {
+    return this.products.enable(id, user.id);
+  }
+
+  @Post(':id/disable')
+  @Roles('admin')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: ProductResponseDto })
+  @ApiNotFoundResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  disable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProductResponseDto> {
+    return this.products.disable(id, user.id);
   }
 
   @Delete(':id')
   @Roles('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('access-token')
-  @ApiNoContentResponse({ description: 'Soft delete: active=false y deleted_at' })
+  @ApiNoContentResponse({ description: 'Baja lógica: deleted=true y active=false' })
   @ApiNotFoundResponse()
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
-  remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.products.remove(id);
+  remove(@CurrentUser() user: RequestUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.products.softDelete(id, user.id);
   }
 }

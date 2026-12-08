@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UsersService } from './users.service.js';
@@ -8,6 +8,7 @@ describe('UsersService', () => {
 
   const prisma = {
     user: {
+      findFirst: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
       findMany: vi.fn(),
@@ -24,8 +25,23 @@ describe('UsersService', () => {
     roleId: 'role-1',
     avatarUrl: null,
     createdAt: new Date('2026-01-01'),
-    updatedAt: new Date('2026-01-02'),
-    role: { id: 'role-1', code: 'customer', name: 'Cliente', createdAt: new Date() },
+    updatedAt: null,
+    active: true,
+    deleted: false,
+    deletedAt: null,
+    createdById: 'user-1',
+    updatedById: null,
+    deletedById: null,
+    role: {
+      id: 'role-1',
+      code: 'customer',
+      name: 'Cliente',
+      description: '',
+      active: true,
+      deleted: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
   };
 
   beforeEach(async () => {
@@ -37,14 +53,14 @@ describe('UsersService', () => {
   });
 
   it('findMe returns public user fields', async () => {
-    prisma.user.findUnique.mockResolvedValue(sampleUser);
+    prisma.user.findFirst.mockResolvedValue(sampleUser);
     const result = await service.findMe('user-1');
     expect(result.role).toBe('customer');
     expect(result).not.toHaveProperty('passwordHash');
   });
 
   it('findMe throws when missing', async () => {
-    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.findFirst.mockResolvedValue(null);
     await expect(service.findMe('missing')).rejects.toBeInstanceOf(NotFoundException);
   });
 
@@ -54,5 +70,31 @@ describe('UsersService', () => {
     const result = await service.findAll(1, 20);
     expect(result.data).toHaveLength(1);
     expect(result.meta.total).toBe(1);
+  });
+
+  it('disable rejects self-target', async () => {
+    await expect(service.disable('user-1', 'user-1')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('softDelete rejects self-target', async () => {
+    await expect(service.softDelete('user-1', 'user-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('enable updates active with audit', async () => {
+    prisma.user.findFirst
+      .mockResolvedValueOnce({ ...sampleUser, active: false })
+      .mockResolvedValueOnce({ ...sampleUser, active: true });
+    prisma.user.update.mockResolvedValue({ ...sampleUser, active: true });
+
+    const result = await service.enable('user-1', 'admin-1');
+
+    expect(prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ active: true }),
+      }),
+    );
+    expect(result.active).toBe(true);
   });
 });
