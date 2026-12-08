@@ -314,7 +314,7 @@
                 { "key": "q", "value": "", "disabled": true, "description": "Fase 2" }
               ]
             },
-            "description": "**Planificado**."
+            "description": "**Implementado.** Público; `categoryId` o `categorySlug` (no ambos)."
           },
           "response": []
         },
@@ -325,7 +325,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/products/00000000-0000-7000-8000-000000000000",
-            "description": "**Planificado.** Sustituye el UUID."
+            "description": "**Implementado.** Sustituye el UUID."
           },
           "response": []
         },
@@ -339,7 +339,7 @@
               "raw": "{\n  \"name\": \"Avatar maestro del aire\",\n  \"description\": \"Funko Pop Avatar\",\n  \"priceAmount\": 35000,\n  \"imageUrl\": \"https://example.com/products/avatar.png\",\n  \"categoryId\": \"00000000-0000-7000-8000-000000000000\",\n  \"active\": true\n}"
             },
             "url": "{{baseUrl}}/products",
-            "description": "**Planificado.** `categoryId` desde BD."
+            "description": "**Implementado.** `categoryId` de categoría activa."
           },
           "response": []
         },
@@ -353,7 +353,7 @@
               "raw": "{\n  \"priceAmount\": 36000,\n  \"active\": true\n}"
             },
             "url": "{{baseUrl}}/products/00000000-0000-7000-8000-000000000000",
-            "description": "**Planificado**."
+            "description": "**Implementado.**"
           },
           "response": []
         },
@@ -363,7 +363,7 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/products/00000000-0000-7000-8000-000000000000",
-            "description": "**Planificado**."
+            "description": "**Implementado.** Soft delete."
           },
           "response": []
         }
