@@ -227,7 +227,29 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/categories",
-            "description": "**Planificado**. Público."
+            "description": "**Implementado.** Público."
+          },
+          "response": []
+        },
+        {
+          "name": "GET category by slug",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories/by-slug/series-infantiles",
+            "description": "**Implementado.** Público."
+          },
+          "response": []
+        },
+        {
+          "name": "GET category by id",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories/00000000-0000-7000-8000-000000000000",
+            "description": "**Implementado.** Sustituye el UUID."
           },
           "response": []
         },
@@ -241,7 +263,31 @@
               "raw": "{\n  \"name\": \"Nueva categoría\",\n  \"slug\": \"nueva-categoria\"\n}"
             },
             "url": "{{baseUrl}}/categories",
-            "description": "**Planificado**."
+            "description": "**Implementado.** Rol admin."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH category (admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Categoría actualizada\"\n}"
+            },
+            "url": "{{baseUrl}}/categories/00000000-0000-7000-8000-000000000000",
+            "description": "**Implementado.**"
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE category (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/categories/00000000-0000-7000-8000-000000000000",
+            "description": "**Implementado.** Soft delete (`active=false`, `deleted_at`). No borra fila."
           },
           "response": []
         }

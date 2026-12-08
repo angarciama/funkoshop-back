@@ -135,9 +135,13 @@ model Category {
   id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
   name      String
   slug      String    @unique
+  active    Boolean   @default(true)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   products  Product[]
 
+  @@index([active, deletedAt])
   @@map("categories")
 }
 
@@ -250,7 +254,8 @@ No exponer registro con rol `admin`.
 
 | Endpoint | Guard |
 |----------|-------|
-| `GET /categories` | público |
+| `GET /categories` | público (solo `active` y sin `deleted_at`) |
+| `DELETE /categories/:id` | `admin` → soft delete (`active=false`, `deleted_at`) |
 
 ### 6.5 Products
 

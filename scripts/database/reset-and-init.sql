@@ -48,8 +48,13 @@ CREATE TABLE categories (
   id         UUID PRIMARY KEY DEFAULT uuidv7(),
   name       TEXT NOT NULL,
   slug       TEXT NOT NULL UNIQUE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  active     BOOLEAN NOT NULL DEFAULT true,
+  deleted_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE INDEX categories_active_deleted_at_idx ON categories (active, deleted_at);
 
 CREATE TABLE products (
   id           UUID PRIMARY KEY DEFAULT uuidv7(),
