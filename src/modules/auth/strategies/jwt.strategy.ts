@@ -21,7 +21,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: JwtPayload): Promise<RequestUser> {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      include: { role: true },
+      include: {
+        role: {
+          include: {
+            permissions: { select: { method: true, path: true } },
+          },
+        },
+      },
     });
     if (!user) {
       throw new UnauthorizedException();
@@ -36,6 +42,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       id: user.id,
       email: user.email,
       role: user.role.code,
+      endpoints: user.role.permissions.map((p) => ({
+        method: p.method as RequestUser['endpoints'][number]['method'],
+        path: p.path,
+      })),
     };
   }
 }

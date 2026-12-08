@@ -7,23 +7,35 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Permission {
+  id          String @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  method      String
+  path        String
+  description String @default("")
+  roles       Role[] @relation("RolePermissions")
+
+  @@unique([method, path])
+  @@map("permissions")
+}
+
 model Role {
-  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  code        String    @unique
+  id          String       @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  code        String       @unique
   name        String
-  description String    @default("")
-  active      Boolean   @default(true)
-  deleted     Boolean   @default(false)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  createdById String    @map("created_by_id") @db.Uuid
-  updatedAt   DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
-  updatedById String?   @map("updated_by_id") @db.Uuid
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
-  deletedById String?   @map("deleted_by_id") @db.Uuid
-  createdBy   User      @relation("RoleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy   User?     @relation("RoleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  deletedBy   User?     @relation("RoleDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  description String       @default("")
+  active      Boolean      @default(true)
+  deleted     Boolean      @default(false)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById String       @map("created_by_id") @db.Uuid
+  updatedAt   DateTime?    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById String?      @map("updated_by_id") @db.Uuid
+  deletedAt   DateTime?    @map("deleted_at") @db.Timestamptz(6)
+  deletedById String?      @map("deleted_by_id") @db.Uuid
+  createdBy   User         @relation("RoleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?        @relation("RoleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedBy   User?        @relation("RoleDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   users       User[]
+  permissions Permission[] @relation("RolePermissions")
 
   @@index([active, deleted])
   @@map("roles")

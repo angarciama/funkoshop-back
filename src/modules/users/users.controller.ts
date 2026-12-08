@@ -22,7 +22,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
-import { Roles } from '../../common/decorators/roles.decorator.js';
+import { RequireService } from '../../common/decorators/require-endpoint.decorator.js';
+import { Endpoint } from '../../common/domain/api-endpoints.catalog.js';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import type { RequestUser } from '../auth/auth.types.js';
 import { PaginatedUsersResponseDto } from './dto/paginated-users-response.dto.js';
@@ -54,7 +55,7 @@ export class UsersController {
   }
 
   @Get()
-  @Roles('admin')
+  @RequireService(Endpoint.UsersList)
   @ApiOkResponse({ type: PaginatedUsersResponseDto })
   @ApiForbiddenResponse()
   list(@Query() query: PaginationQueryDto): Promise<PaginatedUsersResponseDto> {
@@ -62,7 +63,7 @@ export class UsersController {
   }
 
   @Get(':id')
-  @Roles('admin')
+  @RequireService(Endpoint.UsersGet)
   @ApiOkResponse({ type: UserResponseDto })
   @ApiNotFoundResponse()
   @ApiForbiddenResponse()
@@ -71,7 +72,7 @@ export class UsersController {
   }
 
   @Post(':id/enable')
-  @Roles('admin')
+  @RequireService(Endpoint.UsersEnable)
   @ApiOkResponse({ type: UserResponseDto })
   @ApiNotFoundResponse()
   @ApiForbiddenResponse()
@@ -83,7 +84,7 @@ export class UsersController {
   }
 
   @Post(':id/disable')
-  @Roles('admin')
+  @RequireService(Endpoint.UsersDisable)
   @ApiOkResponse({ type: UserResponseDto })
   @ApiNotFoundResponse()
   @ApiBadRequestResponse({ description: 'No puedes deshabilitar tu propia cuenta' })
@@ -96,7 +97,7 @@ export class UsersController {
   }
 
   @Delete(':id')
-  @Roles('admin')
+  @RequireService(Endpoint.UsersDelete)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({ description: 'Baja lógica de usuario' })
   @ApiNotFoundResponse()
