@@ -1,0 +1,58 @@
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
+import { Roles } from '../../common/decorators/roles.decorator.js';
+import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
+import type { RequestUser } from '../auth/auth.types.js';
+import { PaginatedUsersResponseDto } from './dto/paginated-users-response.dto.js';
+import { UpdateUserMeDto } from './dto/update-user-me.dto.js';
+import { UserResponseDto } from './dto/user-response.dto.js';
+import { UsersService } from './users.service.js';
+
+@ApiBearerAuth('access-token')
+@ApiTags('users')
+@Controller('users')
+export class UsersController {
+  constructor(private readonly users: UsersService) {}
+
+  @Get('me')
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiUnauthorizedResponse()
+  getMe(@CurrentUser() user: RequestUser): Promise<UserResponseDto> {
+    return this.users.findMe(user.id);
+  }
+
+  @Patch('me')
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiUnauthorizedResponse()
+  updateMe(
+    @CurrentUser() user: RequestUser,
+    @Body() body: UpdateUserMeDto,
+  ): Promise<UserResponseDto> {
+    return this.users.updateMe(user.id, body);
+  }
+
+  @Get()
+  @Roles('admin')
+  @ApiOkResponse({ type: PaginatedUsersResponseDto })
+  @ApiForbiddenResponse()
+  list(@Query() query: PaginationQueryDto): Promise<PaginatedUsersResponseDto> {
+    return this.users.findAll(query.page, query.limit);
+  }
+
+  @Get(':id')
+  @Roles('admin')
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse()
+  getById(@Param('id', ParseUUIDPipe) id: string): Promise<UserResponseDto> {
+    return this.users.findOne(id);
+  }
+}
