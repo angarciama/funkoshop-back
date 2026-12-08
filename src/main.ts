@@ -4,13 +4,19 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { validateEnv } from './config/env.validation.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { CategoriesModule } from './modules/categories/categories.module.js';
+import { HealthModule } from './modules/health/health.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 
 async function bootstrap() {
   validateEnv();
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
+  app.enableShutdownHooks();
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -39,18 +45,12 @@ async function bootstrap() {
     )
     .build();
 
-  const documentFactory = () => {
-    const document = SwaggerModule.createDocument(app, openApiConfig);
-    document.paths['/api/docs-json'] = {
-      get: {
-        summary: 'Especificación OpenAPI (JSON)',
-        responses: { '200': { description: 'Documento OpenAPI' } },
-      },
-    };
-    return document;
-  };
+  const swaggerDocument = () =>
+    SwaggerModule.createDocument(app, openApiConfig, {
+      include: [HealthModule, AuthModule, UsersModule, CategoriesModule, ProductsModule],
+    });
 
-  SwaggerModule.setup('api/docs', app, documentFactory, {
+  SwaggerModule.setup('api/docs', app, swaggerDocument, {
     jsonDocumentUrl: 'api/docs-json',
     swaggerOptions: { persistAuthorization: true },
   });

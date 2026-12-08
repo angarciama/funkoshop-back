@@ -251,7 +251,18 @@ src/
 
 No exponer registro con rol `admin`.
 
-### 6.3 Users
+### 6.3 Health (`@nestjs/terminus`)
+
+Rutas **sin** prefijo `api/v1` (probes de orquestador). `@Public()`.
+
+| Endpoint | Uso |
+|----------|-----|
+| `GET /health` | Liveness — proceso arriba |
+| `GET /ready` | Readiness — `SELECT 1` vía Prisma |
+
+`main.ts`: `setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] })`, `enableShutdownHooks()`.
+
+### 6.4 Users
 
 | Endpoint | Guard |
 |----------|-------|
@@ -263,7 +274,7 @@ No exponer registro con rol `admin`.
 | `POST /users/:id/disable` | `admin` (no sobre sí mismo) |
 | `DELETE /users/:id` | `admin` → soft delete (no sobre sí mismo) |
 
-### 6.4 Categories
+### 6.5 Categories
 
 | Endpoint | Guard |
 |----------|-------|
@@ -272,7 +283,7 @@ No exponer registro con rol `admin`.
 | `POST /categories/:id/disable` | `admin` → `active=false` |
 | `DELETE /categories/:id` | `admin` → soft delete |
 
-### 6.5 Products
+### 6.6 Products
 
 | Endpoint | Guard |
 |----------|-------|
