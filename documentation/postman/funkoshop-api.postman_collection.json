@@ -440,7 +440,7 @@
       ]
     },
     {
-      "name": "Health (planificado)",
+      "name": "Health",
       "item": [
         {
           "name": "GET health",
@@ -448,8 +448,8 @@
             "auth": { "type": "noauth" },
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/health",
-            "description": "**Planificado**."
+            "url": "{{probeBaseUrl}}/health",
+            "description": "**Implementado.** Liveness (`status: ok`). Sin prefijo `/api/v1`."
           },
           "response": []
         },
@@ -459,8 +459,8 @@
             "auth": { "type": "noauth" },
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/ready",
-            "description": "**Planificado**."
+            "url": "{{probeBaseUrl}}/ready",
+            "description": "**Implementado.** Readiness; comprueba PostgreSQL (`SELECT 1`)."
           },
           "response": []
         }

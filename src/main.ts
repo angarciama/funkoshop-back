@@ -6,6 +6,7 @@ import { AppModule } from './app.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
+import { HealthModule } from './modules/health/health.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -14,7 +15,8 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const config = app.get(ConfigService);
 
-  app.setGlobalPrefix('api/v1');
+  app.setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] });
+  app.enableShutdownHooks();
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -45,7 +47,7 @@ async function bootstrap() {
 
   const swaggerDocument = () =>
     SwaggerModule.createDocument(app, openApiConfig, {
-      include: [AuthModule, UsersModule, CategoriesModule, ProductsModule],
+      include: [HealthModule, AuthModule, UsersModule, CategoriesModule, ProductsModule],
     });
 
   SwaggerModule.setup('api/docs', app, swaggerDocument, {

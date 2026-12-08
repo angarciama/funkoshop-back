@@ -8,6 +8,7 @@ import { RolesGuard } from './common/guards/roles.guard.js';
 import configuration from './config/configuration.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
+import { HealthModule } from './modules/health/health.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -19,6 +20,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
       load: [configuration],
     }),
     PrismaModule,
+    HealthModule,
     AuthModule,
     UsersModule,
     CategoriesModule,
