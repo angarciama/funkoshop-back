@@ -168,7 +168,10 @@ erDiagram
     uuid id PK
     string name
     string slug UK
+    boolean active
+    timestamptz deleted_at nullable
     timestamptz created_at
+    timestamptz updated_at
   }
 
   products {
