@@ -192,7 +192,7 @@ model Product {
 | customer | `customer@funkoshop.local` | `customer` |
 | operator | `operator@funkoshop.local` | `operator` |
 
-Todas las tablas de negocio usan `active` (habilitar/deshabilitar) y `deleted` + `deleted_at` (baja lógica). `CHECK (NOT deleted OR NOT active)` y `NOT deleted OR deleted_at IS NOT NULL`. Auditoría: `created_by_id` NOT NULL (`ON DELETE RESTRICT`); `updated_by_id` / `deleted_by_id` opcionales. Registro: `created_by_id` = propio `users.id`. Seeds: bootstrap admin con FKs diferidas.
+Todas las tablas de negocio usan `active` (habilitar/deshabilitar) y `deleted` + `deleted_at` (baja lógica). `CHECK (NOT deleted OR NOT active)` y `NOT deleted OR deleted_at IS NOT NULL`. Orden de columnas de auditoría: `active`, `deleted`, `created_at`, `created_by_id`, `updated_at`, `updated_by_id`, `deleted_at`, `deleted_by_id`. `updated_at` / `updated_by_id` NULL hasta el primer update (Prisma `@updatedAt` en update). `created_by_id` NOT NULL.
 
 En **`AuthService`**, al implementar login:
 

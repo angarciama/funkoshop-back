@@ -8,11 +8,11 @@ export function toCategoryResponseDto(category: Category): CategoryResponseDto {
     slug: category.slug,
     description: category.description,
     active: category.active,
-    createdById: category.createdById,
-    updatedById: category.updatedById,
-    deletedById: category.deletedById,
-    deletedAt: category.deletedAt,
     createdAt: category.createdAt,
+    createdById: category.createdById,
     updatedAt: category.updatedAt,
+    updatedById: category.updatedById,
+    deletedAt: category.deletedAt,
+    deletedById: category.deletedById,
   };
 }

@@ -25,7 +25,7 @@ describe('UsersService', () => {
     roleId: 'role-1',
     avatarUrl: null,
     createdAt: new Date('2026-01-01'),
-    updatedAt: new Date('2026-01-02'),
+    updatedAt: null,
     active: true,
     deleted: false,
     deletedAt: null,

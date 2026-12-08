@@ -22,6 +22,6 @@ export class UserResponseDto {
   @ApiProperty()
   createdAt!: Date;
 
-  @ApiProperty()
-  updatedAt!: Date;
+  @ApiProperty({ nullable: true })
+  updatedAt!: Date | null;
 }

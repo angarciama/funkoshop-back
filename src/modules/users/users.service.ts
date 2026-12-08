@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { auditOnUpdate } from '../../common/domain/audit.constants.js';
 import { catalogRowWhere, notDeletedWhere } from '../../common/domain/catalog.constants.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -29,14 +30,21 @@ export class UsersService {
   }
 
   async updateMe(userId: string, dto: UpdateUserMeDto): Promise<UserResponseDto> {
+    const data: Prisma.UserUpdateInput = {};
+    if (dto.fullName !== undefined) {
+      data.fullName = dto.fullName.trim();
+    }
+    if (dto.avatarUrl !== undefined) {
+      data.avatarUrl = dto.avatarUrl;
+    }
+    if (Object.keys(data).length === 0) {
+      return this.findMe(userId);
+    }
+
     try {
       const user = await this.prisma.user.update({
         where: { id: userId },
-        data: {
-          ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() } : {}),
-          ...(dto.avatarUrl !== undefined ? { avatarUrl: dto.avatarUrl } : {}),
-          ...auditOnUpdate(userId),
-        },
+        data: { ...data, ...auditOnUpdate(userId) },
         include: userInclude,
       });
       return toUserResponseDto(user);

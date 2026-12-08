@@ -32,7 +32,7 @@ describe('CategoriesService', () => {
     updatedById: null,
     deletedById: null,
     createdAt: new Date(),
-    updatedAt: new Date(),
+    updatedAt: null,
   };
 
   beforeEach(async () => {

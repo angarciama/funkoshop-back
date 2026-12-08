@@ -19,7 +19,4 @@ export class CategoryResponseDto extends AuditFieldsDto {
 
   @ApiProperty()
   createdAt!: Date;
-
-  @ApiProperty()
-  updatedAt!: Date;
 }

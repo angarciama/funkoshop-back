@@ -2,7 +2,6 @@
 export function auditOnCreate(actorId: string) {
   return {
     createdBy: { connect: { id: actorId } },
-    updatedBy: { connect: { id: actorId } },
   } as const;
 }
 

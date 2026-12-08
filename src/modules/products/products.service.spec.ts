@@ -33,7 +33,7 @@ describe('ProductsService', () => {
     deletedById: null,
     description: '',
     createdAt: new Date(),
-    updatedAt: new Date(),
+    updatedAt: null,
   };
 
   const product = {
@@ -51,7 +51,7 @@ describe('ProductsService', () => {
     categoryId: 'cat-1',
     category,
     createdAt: new Date(),
-    updatedAt: new Date(),
+    updatedAt: null,
   };
 
   beforeEach(async () => {

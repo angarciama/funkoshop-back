@@ -29,7 +29,4 @@ export class ProductResponseDto extends AuditFieldsDto {
 
   @ApiProperty()
   createdAt!: Date;
-
-  @ApiProperty()
-  updatedAt!: Date;
 }

@@ -1,9 +1,11 @@
 -- =============================================================================
 -- Funkoshop — reset public + esquema MVP
 -- IDs: UUID v7 (PostgreSQL 18: uuidv7())
--- active: habilitar/deshabilitar. deleted + deleted_at: baja lógica (fila permanece).
--- Auditoría: created_by_id NOT NULL; updated_by_id / deleted_by_id → users(id)
--- Regla: si deleted = true entonces active = false (no se puede re-habilitar).
+-- active / deleted (+ deleted_at): estado y baja lógica.
+-- Auditoría al final de cada tabla:
+--   active, deleted, created_at, created_by_id, updated_at, updated_by_id,
+--   deleted_at, deleted_by_id
+-- updated_at / updated_by_id: NULL hasta la primera actualización.
 -- =============================================================================
 
 DROP SCHEMA public CASCADE;
@@ -15,18 +17,18 @@ GRANT ALL ON SCHEMA public TO public;
 -- Roles y usuarios (FKs diferidas para bootstrap admin ↔ roles)
 -- -----------------------------------------------------------------------------
 CREATE TABLE roles (
-  id            UUID PRIMARY KEY DEFAULT uuidv7(),
-  code          TEXT NOT NULL UNIQUE,
-  name          TEXT NOT NULL,
-  description   TEXT NOT NULL DEFAULT '',
-  active        BOOLEAN NOT NULL DEFAULT true,
-  deleted       BOOLEAN NOT NULL DEFAULT false,
-  deleted_at    TIMESTAMPTZ,
+  id          UUID PRIMARY KEY DEFAULT uuidv7(),
+  code        TEXT NOT NULL UNIQUE,
+  name        TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  active      BOOLEAN NOT NULL DEFAULT true,
+  deleted     BOOLEAN NOT NULL DEFAULT false,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by_id UUID NOT NULL,
+  updated_at  TIMESTAMPTZ,
   updated_by_id UUID,
+  deleted_at  TIMESTAMPTZ,
   deleted_by_id UUID,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT roles_deleted_active_ck CHECK (NOT deleted OR NOT active),
   CONSTRAINT roles_deleted_at_ck CHECK (NOT deleted OR deleted_at IS NOT NULL)
 );
@@ -43,12 +45,12 @@ CREATE TABLE users (
   avatar_url    TEXT,
   active        BOOLEAN NOT NULL DEFAULT true,
   deleted       BOOLEAN NOT NULL DEFAULT false,
-  deleted_at    TIMESTAMPTZ,
-  created_by_id UUID NOT NULL,
-  updated_by_id UUID,
-  deleted_by_id UUID,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_by_id UUID NOT NULL,
+  updated_at    TIMESTAMPTZ,
+  updated_by_id UUID,
+  deleted_at    TIMESTAMPTZ,
+  deleted_by_id UUID,
   CONSTRAINT users_deleted_active_ck CHECK (NOT deleted OR NOT active),
   CONSTRAINT users_deleted_at_ck CHECK (NOT deleted OR deleted_at IS NOT NULL)
 );
@@ -83,18 +85,18 @@ ALTER TABLE roles
 -- Categorías y productos
 -- -----------------------------------------------------------------------------
 CREATE TABLE categories (
-  id            UUID PRIMARY KEY DEFAULT uuidv7(),
-  name          TEXT NOT NULL,
-  slug          TEXT NOT NULL UNIQUE,
-  description   TEXT NOT NULL DEFAULT '',
-  active        BOOLEAN NOT NULL DEFAULT true,
-  deleted       BOOLEAN NOT NULL DEFAULT false,
-  deleted_at    TIMESTAMPTZ,
+  id          UUID PRIMARY KEY DEFAULT uuidv7(),
+  name        TEXT NOT NULL,
+  slug        TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  active      BOOLEAN NOT NULL DEFAULT true,
+  deleted     BOOLEAN NOT NULL DEFAULT false,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by_id UUID NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
+  updated_at  TIMESTAMPTZ,
   updated_by_id UUID REFERENCES users (id) ON DELETE SET NULL,
+  deleted_at  TIMESTAMPTZ,
   deleted_by_id UUID REFERENCES users (id) ON DELETE SET NULL,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT categories_deleted_active_ck CHECK (NOT deleted OR NOT active),
   CONSTRAINT categories_deleted_at_ck CHECK (NOT deleted OR deleted_at IS NOT NULL)
 );
@@ -102,20 +104,20 @@ CREATE TABLE categories (
 CREATE INDEX categories_active_deleted_idx ON categories (active, deleted);
 
 CREATE TABLE products (
-  id            UUID PRIMARY KEY DEFAULT uuidv7(),
-  name          TEXT NOT NULL,
-  description   TEXT NOT NULL,
-  price_amount  INTEGER NOT NULL CHECK (price_amount > 0),
-  image_url     TEXT NOT NULL,
-  active        BOOLEAN NOT NULL DEFAULT true,
-  deleted       BOOLEAN NOT NULL DEFAULT false,
-  deleted_at    TIMESTAMPTZ,
-  category_id   UUID NOT NULL REFERENCES categories (id) ON DELETE RESTRICT,
+  id           UUID PRIMARY KEY DEFAULT uuidv7(),
+  name         TEXT NOT NULL,
+  description  TEXT NOT NULL,
+  price_amount INTEGER NOT NULL CHECK (price_amount > 0),
+  image_url    TEXT NOT NULL,
+  category_id  UUID NOT NULL REFERENCES categories (id) ON DELETE RESTRICT,
+  active       BOOLEAN NOT NULL DEFAULT true,
+  deleted      BOOLEAN NOT NULL DEFAULT false,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   created_by_id UUID NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
+  updated_at   TIMESTAMPTZ,
   updated_by_id UUID REFERENCES users (id) ON DELETE SET NULL,
+  deleted_at   TIMESTAMPTZ,
   deleted_by_id UUID REFERENCES users (id) ON DELETE SET NULL,
-  created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   CONSTRAINT products_deleted_active_ck CHECK (NOT deleted OR NOT active),
   CONSTRAINT products_deleted_at_ck CHECK (NOT deleted OR deleted_at IS NOT NULL)
 );
@@ -133,20 +135,19 @@ SET CONSTRAINTS ALL DEFERRED;
 
 DO $$
 DECLARE
-  admin_id        UUID := uuidv7();
-  role_customer   UUID := uuidv7();
-  role_admin      UUID := uuidv7();
-  role_operator   UUID := uuidv7();
+  admin_id      UUID := uuidv7();
+  role_customer UUID := uuidv7();
+  role_admin    UUID := uuidv7();
+  role_operator UUID := uuidv7();
 BEGIN
-  INSERT INTO roles (id, code, name, description, created_by_id, updated_by_id)
+  INSERT INTO roles (id, code, name, description, created_by_id)
   VALUES
-    (role_customer, 'customer', 'Cliente', 'Usuario de tienda: compra y gestiona su perfil', admin_id, admin_id),
+    (role_customer, 'customer', 'Cliente', 'Usuario de tienda: compra y gestiona su perfil', admin_id),
     (
       role_admin,
       'admin',
       'Administrador',
       'Gestiona catálogo, usuarios y operaciones del panel',
-      admin_id,
       admin_id
     ),
     (
@@ -154,7 +155,6 @@ BEGIN
       'operator',
       'Operador',
       'Soporte operativo (reservado para flujos futuros)',
-      admin_id,
       admin_id
     );
 
@@ -165,8 +165,7 @@ BEGIN
     full_name,
     password_hash,
     role_id,
-    created_by_id,
-    updated_by_id
+    created_by_id
   )
   VALUES (
     admin_id,
@@ -175,7 +174,6 @@ BEGIN
     'Administrador',
     crypt('ChangeMe123!', gen_salt('bf', 10)),
     role_admin,
-    admin_id,
     admin_id
   );
 END $$;
@@ -185,14 +183,13 @@ COMMIT;
 -- -----------------------------------------------------------------------------
 -- Usuarios semilla adicionales (desarrollo) — Password: ChangeMe123!
 -- -----------------------------------------------------------------------------
-INSERT INTO users (email, username, full_name, password_hash, role_id, created_by_id, updated_by_id)
+INSERT INTO users (email, username, full_name, password_hash, role_id, created_by_id)
 SELECT
   v.email,
   v.username,
   v.full_name,
   crypt('ChangeMe123!', gen_salt('bf', 10)),
   r.id,
-  a.id,
   a.id
 FROM (
   VALUES
@@ -206,12 +203,11 @@ WHERE a.email = 'admin@funkoshop.local';
 -- -----------------------------------------------------------------------------
 -- Catálogo semilla
 -- -----------------------------------------------------------------------------
-INSERT INTO categories (name, slug, description, created_by_id, updated_by_id)
+INSERT INTO categories (name, slug, description, created_by_id)
 SELECT
   v.name,
   v.slug,
   v.description,
-  a.id,
   a.id
 FROM (
   VALUES
@@ -230,14 +226,13 @@ FROM (
 CROSS JOIN users a
 WHERE a.email = 'admin@funkoshop.local';
 
-INSERT INTO products (name, description, price_amount, image_url, category_id, created_by_id, updated_by_id)
+INSERT INTO products (name, description, price_amount, image_url, category_id, created_by_id)
 SELECT
   v.name,
   v.description,
   v.price_amount,
   v.image_url,
   c.id,
-  a.id,
   a.id
 FROM (
   VALUES

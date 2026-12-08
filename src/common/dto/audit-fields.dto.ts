@@ -5,6 +5,9 @@ export class AuditFieldsDto {
   @ApiProperty({ format: 'uuid' })
   createdById!: string;
 
+  @ApiPropertyOptional({ nullable: true })
+  updatedAt?: Date | null;
+
   @ApiPropertyOptional({ format: 'uuid', nullable: true })
   updatedById?: string | null;
 
