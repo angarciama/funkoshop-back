@@ -80,6 +80,34 @@ export class ProductsController {
     return this.products.update(id, body, user.id);
   }
 
+  @Post(':id/enable')
+  @Roles('admin')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: ProductResponseDto })
+  @ApiNotFoundResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  enable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProductResponseDto> {
+    return this.products.enable(id, user.id);
+  }
+
+  @Post(':id/disable')
+  @Roles('admin')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: ProductResponseDto })
+  @ApiNotFoundResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  disable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ProductResponseDto> {
+    return this.products.disable(id, user.id);
+  }
+
   @Delete(':id')
   @Roles('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -89,6 +117,6 @@ export class ProductsController {
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
   remove(@CurrentUser() user: RequestUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.products.remove(id, user.id);
+    return this.products.softDelete(id, user.id);
   }
 }

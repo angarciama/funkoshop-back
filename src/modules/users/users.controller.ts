@@ -1,7 +1,21 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Query } from '@nestjs/common';
 import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
@@ -54,5 +68,41 @@ export class UsersController {
   @ApiForbiddenResponse()
   getById(@Param('id', ParseUUIDPipe) id: string): Promise<UserResponseDto> {
     return this.users.findOne(id);
+  }
+
+  @Post(':id/enable')
+  @Roles('admin')
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiNotFoundResponse()
+  @ApiForbiddenResponse()
+  enable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UserResponseDto> {
+    return this.users.enable(id, user.id);
+  }
+
+  @Post(':id/disable')
+  @Roles('admin')
+  @ApiOkResponse({ type: UserResponseDto })
+  @ApiNotFoundResponse()
+  @ApiBadRequestResponse({ description: 'No puedes deshabilitar tu propia cuenta' })
+  @ApiForbiddenResponse()
+  disable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UserResponseDto> {
+    return this.users.disable(id, user.id);
+  }
+
+  @Delete(':id')
+  @Roles('admin')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({ description: 'Baja lógica de usuario' })
+  @ApiNotFoundResponse()
+  @ApiBadRequestResponse({ description: 'No puedes eliminar tu propia cuenta' })
+  @ApiForbiddenResponse()
+  remove(@CurrentUser() user: RequestUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.users.softDelete(id, user.id);
   }
 }

@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { UsersService } from './users.service.js';
@@ -70,5 +70,31 @@ describe('UsersService', () => {
     const result = await service.findAll(1, 20);
     expect(result.data).toHaveLength(1);
     expect(result.meta.total).toBe(1);
+  });
+
+  it('disable rejects self-target', async () => {
+    await expect(service.disable('user-1', 'user-1')).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('softDelete rejects self-target', async () => {
+    await expect(service.softDelete('user-1', 'user-1')).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it('enable updates active with audit', async () => {
+    prisma.user.findFirst
+      .mockResolvedValueOnce({ ...sampleUser, active: false })
+      .mockResolvedValueOnce({ ...sampleUser, active: true });
+    prisma.user.update.mockResolvedValue({ ...sampleUser, active: true });
+
+    const result = await service.enable('user-1', 'admin-1');
+
+    expect(prisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ active: true }),
+      }),
+    );
+    expect(result.active).toBe(true);
   });
 });

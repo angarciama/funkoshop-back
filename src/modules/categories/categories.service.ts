@@ -1,15 +1,12 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { auditOnCreate, auditOnUpdate } from '../../common/domain/audit.constants.js';
+import { catalogRowWhere, notDeletedWhere } from '../../common/domain/catalog.constants.js';
 import {
-  auditOnCreate,
-  auditOnSoftDelete,
-  auditOnUpdate,
-} from '../../common/domain/audit.constants.js';
-import {
-  catalogRowWhere,
-  notDeletedWhere,
-  rejectReEnableWhenDeleted,
-} from '../../common/domain/catalog.constants.js';
+  disableCatalogRow,
+  enableCatalogRow,
+  softDeleteCatalogRow,
+} from '../../common/domain/catalog-lifecycle.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { toCategoryResponseDto } from './categories.mapper.js';
 import type { CategoryResponseDto } from './dto/category-response.dto.js';
@@ -75,10 +72,6 @@ export class CategoriesService {
       throw new NotFoundException('category not found');
     }
 
-    if (dto.active !== undefined) {
-      rejectReEnableWhenDeleted(existing.deleted, dto.active);
-    }
-
     const data: Prisma.CategoryUpdateInput = {};
     if (dto.name !== undefined) {
       data.name = dto.name.trim();
@@ -89,11 +82,14 @@ export class CategoriesService {
     if (dto.description !== undefined) {
       data.description = dto.description.trim();
     }
-    if (dto.active !== undefined) {
-      data.active = dto.active;
-    }
     if (Object.keys(data).length === 0) {
-      return this.findOne(id);
+      const unchanged = await this.prisma.category.findFirst({
+        where: { id, ...notDeletedWhere },
+      });
+      if (!unchanged) {
+        throw new NotFoundException('category not found');
+      }
+      return toCategoryResponseDto(unchanged);
     }
     try {
       const category = await this.prisma.category.update({
@@ -110,18 +106,28 @@ export class CategoriesService {
     }
   }
 
-  async remove(id: string, actorId: string): Promise<void> {
-    const category = await this.prisma.category.findFirst({
-      where: { id, ...notDeletedWhere },
-    });
-    if (!category) {
-      throw new NotFoundException('category not found');
-    }
+  async enable(id: string, actorId: string): Promise<CategoryResponseDto> {
+    const category = await enableCatalogRow(
+      this.prisma.category,
+      id,
+      actorId,
+      'category not found',
+    );
+    return toCategoryResponseDto(category);
+  }
 
-    await this.prisma.category.update({
-      where: { id },
-      data: auditOnSoftDelete(actorId),
-    });
+  async disable(id: string, actorId: string): Promise<CategoryResponseDto> {
+    const category = await disableCatalogRow(
+      this.prisma.category,
+      id,
+      actorId,
+      'category not found',
+    );
+    return toCategoryResponseDto(category);
+  }
+
+  async softDelete(id: string, actorId: string): Promise<void> {
+    await softDeleteCatalogRow(this.prisma.category, id, actorId, 'category not found');
   }
 
   private rethrowUniqueSlug(error: unknown): void {

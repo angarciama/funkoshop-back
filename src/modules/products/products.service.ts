@@ -1,15 +1,12 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { auditOnCreate, auditOnUpdate } from '../../common/domain/audit.constants.js';
+import { catalogRowWhere, notDeletedWhere } from '../../common/domain/catalog.constants.js';
 import {
-  auditOnCreate,
-  auditOnSoftDelete,
-  auditOnUpdate,
-} from '../../common/domain/audit.constants.js';
-import {
-  catalogRowWhere,
-  notDeletedWhere,
-  rejectReEnableWhenDeleted,
-} from '../../common/domain/catalog.constants.js';
+  disableCatalogRow,
+  enableCatalogRow,
+  softDeleteCatalogRow,
+} from '../../common/domain/catalog-lifecycle.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
 import type { ListProductsQueryDto } from './dto/list-products-query.dto.js';
@@ -109,10 +106,6 @@ export class ProductsService {
       throw new NotFoundException('product not found');
     }
 
-    if (dto.active !== undefined) {
-      rejectReEnableWhenDeleted(existing.deleted, dto.active);
-    }
-
     if (dto.categoryId !== undefined) {
       await this.assertCategoryAvailable(dto.categoryId);
     }
@@ -129,9 +122,6 @@ export class ProductsService {
     }
     if (dto.imageUrl !== undefined) {
       data.imageUrl = dto.imageUrl.trim();
-    }
-    if (dto.active !== undefined) {
-      data.active = dto.active;
     }
     if (dto.categoryId !== undefined) {
       data.category = { connect: { id: dto.categoryId } };
@@ -156,18 +146,29 @@ export class ProductsService {
     }
   }
 
-  async remove(id: string, actorId: string): Promise<void> {
+  async enable(id: string, actorId: string): Promise<ProductResponseDto> {
+    const product = await enableCatalogRow(this.prisma.product, id, actorId, 'product not found');
+    return this.toProductWithCategory(product.id);
+  }
+
+  async disable(id: string, actorId: string): Promise<ProductResponseDto> {
+    const product = await disableCatalogRow(this.prisma.product, id, actorId, 'product not found');
+    return this.toProductWithCategory(product.id);
+  }
+
+  async softDelete(id: string, actorId: string): Promise<void> {
+    await softDeleteCatalogRow(this.prisma.product, id, actorId, 'product not found');
+  }
+
+  private async toProductWithCategory(id: string): Promise<ProductResponseDto> {
     const product = await this.prisma.product.findFirst({
       where: { id, ...notDeletedWhere },
+      include: productInclude,
     });
     if (!product) {
       throw new NotFoundException('product not found');
     }
-
-    await this.prisma.product.update({
-      where: { id },
-      data: auditOnSoftDelete(actorId),
-    });
+    return toProductResponseDto(product);
   }
 
   private async assertCategoryAvailable(categoryId: string): Promise<void> {

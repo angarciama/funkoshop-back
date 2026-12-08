@@ -66,11 +66,37 @@ describe('CategoriesService', () => {
     );
   });
 
-  it('remove soft-deletes instead of hard delete', async () => {
+  it('enable sets active true with audit', async () => {
+    prisma.category.findFirst.mockResolvedValue({ ...row, active: false });
+    prisma.category.update.mockResolvedValue({ ...row, active: true });
+
+    await service.enable('cat-1', actorId);
+
+    expect(prisma.category.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ active: true, updatedBy: { connect: { id: actorId } } }),
+      }),
+    );
+  });
+
+  it('disable sets active false with audit', async () => {
+    prisma.category.findFirst.mockResolvedValue(row);
+    prisma.category.update.mockResolvedValue({ ...row, active: false });
+
+    await service.disable('cat-1', actorId);
+
+    expect(prisma.category.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ active: false }),
+      }),
+    );
+  });
+
+  it('softDelete marks deleted instead of hard delete', async () => {
     prisma.category.findFirst.mockResolvedValue(row);
     prisma.category.update.mockResolvedValue({ ...row, active: false, deleted: true });
 
-    await service.remove('cat-1', actorId);
+    await service.softDelete('cat-1', actorId);
 
     expect(prisma.category.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -85,8 +111,8 @@ describe('CategoriesService', () => {
     expect(prisma.category.delete).not.toHaveBeenCalled();
   });
 
-  it('remove throws when already soft-deleted', async () => {
+  it('softDelete throws when already deleted', async () => {
     prisma.category.findFirst.mockResolvedValue(null);
-    await expect(service.remove('missing', actorId)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.softDelete('missing', actorId)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

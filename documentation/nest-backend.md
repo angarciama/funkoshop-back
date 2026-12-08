@@ -259,13 +259,18 @@ No exponer registro con rol `admin`.
 | `PATCH /users/me` | JWT |
 | `GET /users` | JWT + `@Roles('admin')` |
 | `GET /users/:id` | JWT + `admin` |
+| `POST /users/:id/enable` | `admin` |
+| `POST /users/:id/disable` | `admin` (no sobre sí mismo) |
+| `DELETE /users/:id` | `admin` → soft delete (no sobre sí mismo) |
 
 ### 6.4 Categories
 
 | Endpoint | Guard |
 |----------|-------|
 | `GET /categories` | público (`active` y `deleted=false`) |
-| `DELETE /categories/:id` | `admin` → `deleted=true`, `active=false` |
+| `POST /categories/:id/enable` | `admin` → `active=true` (no si `deleted`) |
+| `POST /categories/:id/disable` | `admin` → `active=false` |
+| `DELETE /categories/:id` | `admin` → soft delete |
 
 ### 6.5 Products
 
@@ -274,7 +279,9 @@ No exponer registro con rol `admin`.
 | `GET /products` | público; `page`, `limit`, `categorySlug`; `deleted=false` y `active` |
 | `GET /products/:id` | público |
 | `POST /products` | `admin` |
-| `PATCH /products/:id` | `admin` |
+| `PATCH /products/:id` | `admin` (sin `active`; usar enable/disable) |
+| `POST /products/:id/enable` | `admin` |
+| `POST /products/:id/disable` | `admin` |
 | `DELETE /products/:id` | `admin` → soft delete |
 
 Rol `operator` queda definido en BD para uso futuro; MVP puede tratarlo como no privilegiado salvo que se documenten rutas específicas.

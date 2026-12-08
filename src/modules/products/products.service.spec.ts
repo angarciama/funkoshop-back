@@ -84,11 +84,11 @@ describe('ProductsService', () => {
     ).rejects.toBeInstanceOf(BadRequestException);
   });
 
-  it('remove soft-deletes product', async () => {
-    prisma.product.findFirst.mockResolvedValue({ id: 'prod-1' });
+  it('softDelete marks product deleted', async () => {
+    prisma.product.findFirst.mockResolvedValue({ id: 'prod-1', active: true, deleted: false });
     prisma.product.update.mockResolvedValue(product);
 
-    await service.remove('prod-1', actorId);
+    await service.softDelete('prod-1', actorId);
 
     expect(prisma.product.update).toHaveBeenCalledWith(
       expect.objectContaining({

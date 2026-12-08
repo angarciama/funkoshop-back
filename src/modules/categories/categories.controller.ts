@@ -88,6 +88,34 @@ export class CategoriesController {
     return this.categories.update(id, body, user.id);
   }
 
+  @Post(':id/enable')
+  @Roles('admin')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: CategoryResponseDto })
+  @ApiNotFoundResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  enable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CategoryResponseDto> {
+    return this.categories.enable(id, user.id);
+  }
+
+  @Post(':id/disable')
+  @Roles('admin')
+  @ApiBearerAuth('access-token')
+  @ApiOkResponse({ type: CategoryResponseDto })
+  @ApiNotFoundResponse()
+  @ApiUnauthorizedResponse()
+  @ApiForbiddenResponse()
+  disable(
+    @CurrentUser() user: RequestUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CategoryResponseDto> {
+    return this.categories.disable(id, user.id);
+  }
+
   @Delete(':id')
   @Roles('admin')
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -97,6 +125,6 @@ export class CategoriesController {
   @ApiUnauthorizedResponse()
   @ApiForbiddenResponse()
   remove(@CurrentUser() user: RequestUser, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.categories.remove(id, user.id);
+    return this.categories.softDelete(id, user.id);
   }
 }

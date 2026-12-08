@@ -214,6 +214,36 @@
             "description": "**Implementado.** Sustituye el UUID por un `id` real (p. ej. desde GET /users)."
           },
           "response": []
+        },
+        {
+          "name": "POST user enable (admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/users/00000000-0000-7000-8000-000000000000/enable",
+            "description": "**Implementado.** `active=true`."
+          },
+          "response": []
+        },
+        {
+          "name": "POST user disable (admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/users/00000000-0000-7000-8000-000000000000/disable",
+            "description": "**Implementado.** No puedes deshabilitar tu propio usuario (JWT actual)."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE user (admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/users/00000000-0000-7000-8000-000000000000",
+            "description": "**Implementado.** Soft delete. No puedes eliminar tu propia cuenta."
+          },
+          "response": []
         }
       ]
     },
@@ -277,7 +307,27 @@
               "raw": "{\n  \"name\": \"Categoría actualizada\"\n}"
             },
             "url": "{{baseUrl}}/categories/00000000-0000-7000-8000-000000000000",
-            "description": "**Implementado.**"
+            "description": "**Implementado.** Datos de catálogo; no incluye `active`."
+          },
+          "response": []
+        },
+        {
+          "name": "POST category enable (admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/categories/00000000-0000-7000-8000-000000000000/enable",
+            "description": "**Implementado.** `active=true`. Falla si está eliminada."
+          },
+          "response": []
+        },
+        {
+          "name": "POST category disable (admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/categories/00000000-0000-7000-8000-000000000000/disable",
+            "description": "**Implementado.** `active=false` (sin borrar)."
           },
           "response": []
         },
@@ -350,9 +400,29 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"priceAmount\": 36000,\n  \"active\": true\n}"
+              "raw": "{\n  \"priceAmount\": 36000\n}"
             },
             "url": "{{baseUrl}}/products/00000000-0000-7000-8000-000000000000",
+            "description": "**Implementado.** Sin `active`; usar enable/disable."
+          },
+          "response": []
+        },
+        {
+          "name": "POST product enable (admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/products/00000000-0000-7000-8000-000000000000/enable",
+            "description": "**Implementado.**"
+          },
+          "response": []
+        },
+        {
+          "name": "POST product disable (admin)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/products/00000000-0000-7000-8000-000000000000/disable",
             "description": "**Implementado.**"
           },
           "response": []
