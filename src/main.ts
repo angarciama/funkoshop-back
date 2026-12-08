@@ -1,8 +1,61 @@
+import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { validateEnv } from './config/env.validation.js';
 
 async function bootstrap() {
+  validateEnv();
   const app = await NestFactory.create(AppModule);
-  await app.listen(process.env.PORT ?? 3000);
+  const config = app.get(ConfigService);
+
+  app.setGlobalPrefix('api/v1');
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
+  const corsOrigins = config.get<string[]>('corsOrigins') ?? [];
+  if (corsOrigins.length > 0) {
+    app.enableCors({ origin: corsOrigins, credentials: true });
+  }
+
+  const openApiConfig = new DocumentBuilder()
+    .setTitle('Funkoshop API')
+    .setDescription('API REST v1 — e-commerce Funko Pop')
+    .setVersion('1.0')
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        bearerFormat: 'JWT',
+        description: 'Token devuelto por POST /auth/login o /auth/register',
+      },
+      'access-token',
+    )
+    .build();
+
+  const documentFactory = () => {
+    const document = SwaggerModule.createDocument(app, openApiConfig);
+    document.paths['/api/docs-json'] = {
+      get: {
+        summary: 'Especificación OpenAPI (JSON)',
+        responses: { '200': { description: 'Documento OpenAPI' } },
+      },
+    };
+    return document;
+  };
+
+  SwaggerModule.setup('api/docs', app, documentFactory, {
+    jsonDocumentUrl: 'api/docs-json',
+    swaggerOptions: { persistAuthorization: true },
+  });
+
+  const port = config.get<number>('port') ?? 3000;
+  await app.listen(port);
 }
 await bootstrap();
