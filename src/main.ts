@@ -4,6 +4,10 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
 import { validateEnv } from './config/env.validation.js';
+import { AuthModule } from './modules/auth/auth.module.js';
+import { CategoriesModule } from './modules/categories/categories.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
+import { UsersModule } from './modules/users/users.module.js';
 
 async function bootstrap() {
   validateEnv();
@@ -39,18 +43,12 @@ async function bootstrap() {
     )
     .build();
 
-  const documentFactory = () => {
-    const document = SwaggerModule.createDocument(app, openApiConfig);
-    document.paths['/api/docs-json'] = {
-      get: {
-        summary: 'Especificación OpenAPI (JSON)',
-        responses: { '200': { description: 'Documento OpenAPI' } },
-      },
-    };
-    return document;
-  };
+  const swaggerDocument = () =>
+    SwaggerModule.createDocument(app, openApiConfig, {
+      include: [AuthModule, UsersModule, CategoriesModule, ProductsModule],
+    });
 
-  SwaggerModule.setup('api/docs', app, documentFactory, {
+  SwaggerModule.setup('api/docs', app, swaggerDocument, {
     jsonDocumentUrl: 'api/docs-json',
     swaggerOptions: { persistAuthorization: true },
   });
