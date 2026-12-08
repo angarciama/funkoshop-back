@@ -27,7 +27,7 @@ export DATABASE_URL=postgresql://funkoshop:funkoshop@localhost:5432/funkoshop?sc
 psql "$DATABASE_URL" -f scripts/database/reset-and-init.sql
 ```
 
-Admin de desarrollo (tras el script): `admin@funkoshop.local` / `ChangeMe123!` (ver [nest-backend.md](./documentation/nest-backend.md#5-seeds-y-credenciales-de-desarrollo)).
+Usuarios semilla (password `ChangeMe123!`): `admin@`, `customer@`, `operator@` `funkoshop.local` — ver [nest-backend.md](./documentation/nest-backend.md#5-seeds-y-credenciales-de-desarrollo).
 
 ## Desarrollo API
 

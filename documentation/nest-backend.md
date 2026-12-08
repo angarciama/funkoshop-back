@@ -106,12 +106,17 @@ datasource db {
 }
 
 model Role {
-  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  code      String   @unique
-  name      String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  users     User[]
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  code        String    @unique
+  name        String
+  description String    @default("")
+  active      Boolean   @default(true)
+  deleted     Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  users       User[]
 
+  @@index([active, deleted])
   @@map("roles")
 }
 
@@ -124,24 +129,28 @@ model User {
   roleId       String   @map("role_id") @db.Uuid
   role         Role     @relation(fields: [roleId], references: [id])
   avatarUrl    String?  @map("avatar_url")
+  active       Boolean  @default(true)
+  deleted      Boolean  @default(false)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([roleId])
+  @@index([active, deleted])
   @@map("users")
 }
 
 model Category {
-  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  name      String
-  slug      String    @unique
-  active    Boolean   @default(true)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  products  Product[]
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name        String
+  slug        String    @unique
+  description String    @default("")
+  active      Boolean  @default(true)
+  deleted     Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  products    Product[]
 
-  @@index([active, deletedAt])
+  @@index([active, deleted])
   @@map("categories")
 }
 
@@ -151,15 +160,15 @@ model Product {
   description String
   priceAmount Int       @map("price_amount")
   imageUrl    String    @map("image_url")
-  active      Boolean   @default(true)
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+  active      Boolean  @default(true)
+  deleted     Boolean  @default(false)
   categoryId  String    @map("category_id") @db.Uuid
   category    Category  @relation(fields: [categoryId], references: [id])
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([categoryId])
-  @@index([active, deletedAt])
+  @@index([active, deleted])
   @@map("products")
 }
 ```
@@ -172,17 +181,18 @@ model Product {
 
 | Origen | Contenido |
 |--------|-----------|
-| `reset-and-init.sql` | `roles`, categorías, 1 producto, admin dev |
+| `reset-and-init.sql` | `roles`, categorías, 5 productos, usuarios admin/customer/operator |
 | Prisma `seed` | **Opcional**; no reemplaza el SQL en v1 si el catálogo ya está en BD |
 
-**Admin dev (SQL):**
+**Usuarios dev (SQL)** — password común `ChangeMe123!` (bcrypt `pgcrypto`):
 
-| Campo | Valor |
-|-------|--------|
-| Email | `admin@funkoshop.local` |
-| Username | `admin` |
-| Password | `ChangeMe123!` |
-| Hash | bcrypt (`pgcrypto`) |
+| Rol | Email | Username |
+|-----|-------|----------|
+| admin | `admin@funkoshop.local` | `admin` |
+| customer | `customer@funkoshop.local` | `customer` |
+| operator | `operator@funkoshop.local` | `operator` |
+
+Todas las tablas de negocio usan `active` (habilitar/deshabilitar) y `deleted` + `deleted_at` (baja lógica). `CHECK (NOT deleted OR NOT active)` y `NOT deleted OR deleted_at IS NOT NULL`. Auditoría: `created_by_id` NOT NULL (`ON DELETE RESTRICT`); `updated_by_id` / `deleted_by_id` opcionales. Registro: `created_by_id` = propio `users.id`. Seeds: bootstrap admin con FKs diferidas.
 
 En **`AuthService`**, al implementar login:
 
@@ -254,14 +264,14 @@ No exponer registro con rol `admin`.
 
 | Endpoint | Guard |
 |----------|-------|
-| `GET /categories` | público (solo `active` y sin `deleted_at`) |
-| `DELETE /categories/:id` | `admin` → soft delete (`active=false`, `deleted_at`) |
+| `GET /categories` | público (`active` y `deleted=false`) |
+| `DELETE /categories/:id` | `admin` → `deleted=true`, `active=false` |
 
 ### 6.5 Products
 
 | Endpoint | Guard |
 |----------|-------|
-| `GET /products` | público; `page`, `limit`, `categorySlug`; excluir `deleted_at` |
+| `GET /products` | público; `page`, `limit`, `categorySlug`; `deleted=false` y `active` |
 | `GET /products/:id` | público |
 | `POST /products` | `admin` |
 | `PATCH /products/:id` | `admin` |

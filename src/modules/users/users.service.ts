@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { auditOnUpdate } from '../../common/domain/audit.constants.js';
+import { catalogRowWhere, notDeletedWhere } from '../../common/domain/catalog.constants.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { UpdateUserMeDto } from './dto/update-user-me.dto.js';
 import type { UserResponseDto } from './dto/user-response.dto.js';
@@ -16,8 +18,8 @@ export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findMe(userId: string): Promise<UserResponseDto> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
+    const user = await this.prisma.user.findFirst({
+      where: { id: userId, ...catalogRowWhere },
       include: userInclude,
     });
     if (!user) {
@@ -33,6 +35,7 @@ export class UsersService {
         data: {
           ...(dto.fullName !== undefined ? { fullName: dto.fullName.trim() } : {}),
           ...(dto.avatarUrl !== undefined ? { avatarUrl: dto.avatarUrl } : {}),
+          ...auditOnUpdate(userId),
         },
         include: userInclude,
       });
@@ -46,12 +49,13 @@ export class UsersService {
     const skip = (page - 1) * limit;
     const [users, total] = await Promise.all([
       this.prisma.user.findMany({
+        where: notDeletedWhere,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: userInclude,
       }),
-      this.prisma.user.count(),
+      this.prisma.user.count({ where: notDeletedWhere }),
     ]);
 
     return {
@@ -66,8 +70,8 @@ export class UsersService {
   }
 
   async findOne(id: string): Promise<UserResponseDto> {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
+    const user = await this.prisma.user.findFirst({
+      where: { id, ...notDeletedWhere },
       include: userInclude,
     });
     if (!user) {

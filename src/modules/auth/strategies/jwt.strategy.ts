@@ -26,6 +26,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user) {
       throw new UnauthorizedException();
     }
+    if (!user.active || user.deleted) {
+      throw new UnauthorizedException();
+    }
+    if (!user.role.active || user.role.deleted) {
+      throw new UnauthorizedException();
+    }
     return {
       id: user.id,
       email: user.email,

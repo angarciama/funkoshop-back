@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsBoolean, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class UpdateCategoryDto {
   @ApiPropertyOptional({ example: 'Series infantiles' })
@@ -18,4 +18,15 @@ export class UpdateCategoryDto {
     message: 'slug must be lowercase kebab-case (e.g. series-infantiles)',
   })
   slug?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string;
+
+  @ApiPropertyOptional({ description: 'No aplica si deleted=true' })
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
 }

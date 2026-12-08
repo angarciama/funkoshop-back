@@ -18,12 +18,19 @@ describe('CategoriesService', () => {
     },
   };
 
+  const actorId = 'admin-user-id';
+
   const row = {
     id: 'cat-1',
     name: 'peliculas',
     slug: 'peliculas',
+    description: 'Películas',
     active: true,
+    deleted: false,
     deletedAt: null,
+    createdById: actorId,
+    updatedById: null,
+    deletedById: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -41,7 +48,7 @@ describe('CategoriesService', () => {
     const result = await service.findAll();
     expect(prisma.category.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { deletedAt: null, active: true },
+        where: { deleted: false, active: true },
       }),
     );
     expect(result).toHaveLength(1);
@@ -54,21 +61,25 @@ describe('CategoriesService', () => {
         clientVersion: 'test',
       }),
     );
-    await expect(service.create({ name: 'X', slug: 'peliculas' })).rejects.toBeInstanceOf(
+    await expect(service.create({ name: 'X', slug: 'peliculas' }, actorId)).rejects.toBeInstanceOf(
       ConflictException,
     );
   });
 
   it('remove soft-deletes instead of hard delete', async () => {
     prisma.category.findFirst.mockResolvedValue(row);
-    prisma.category.update.mockResolvedValue({ ...row, active: false, deletedAt: new Date() });
+    prisma.category.update.mockResolvedValue({ ...row, active: false, deleted: true });
 
-    await service.remove('cat-1');
+    await service.remove('cat-1', actorId);
 
     expect(prisma.category.update).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: 'cat-1' },
-        data: expect.objectContaining({ active: false, deletedAt: expect.any(Date) }),
+        data: expect.objectContaining({
+          active: false,
+          deleted: true,
+          deletedBy: { connect: { id: actorId } },
+        }),
       }),
     );
     expect(prisma.category.delete).not.toHaveBeenCalled();
@@ -76,6 +87,6 @@ describe('CategoriesService', () => {
 
   it('remove throws when already soft-deleted', async () => {
     prisma.category.findFirst.mockResolvedValue(null);
-    await expect(service.remove('missing')).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.remove('missing', actorId)).rejects.toBeInstanceOf(NotFoundException);
   });
 });

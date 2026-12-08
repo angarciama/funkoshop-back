@@ -11,6 +11,10 @@ export function toProductResponseDto(product: ProductWithCategory): ProductRespo
     priceAmount: product.priceAmount,
     imageUrl: product.imageUrl,
     active: product.active,
+    createdById: product.createdById,
+    updatedById: product.updatedById,
+    deletedById: product.deletedById,
+    deletedAt: product.deletedAt,
     categoryId: product.categoryId,
     category: {
       id: product.category.id,

@@ -8,42 +8,85 @@ datasource db {
 }
 
 model Role {
-  id        String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  code      String   @unique
-  name      String
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  users     User[]
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  code        String    @unique
+  name        String
+  description String    @default("")
+  active      Boolean   @default(true)
+  deleted     Boolean   @default(false)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdById String    @map("created_by_id") @db.Uuid
+  updatedById String?   @map("updated_by_id") @db.Uuid
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+  createdBy   User      @relation("RoleCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?     @relation("RoleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedBy   User?     @relation("RoleDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  users       User[]
 
+  @@index([active, deleted])
   @@map("roles")
 }
 
 model User {
-  id           String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  email        String   @unique
-  username     String   @unique
-  fullName     String   @map("full_name")
-  passwordHash String   @map("password_hash")
-  roleId       String   @map("role_id") @db.Uuid
-  role         Role     @relation(fields: [roleId], references: [id])
-  avatarUrl    String?  @map("avatar_url")
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id           String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  email        String    @unique
+  username     String    @unique
+  fullName     String    @map("full_name")
+  passwordHash String    @map("password_hash")
+  roleId       String    @map("role_id") @db.Uuid
+  role         Role      @relation(fields: [roleId], references: [id])
+  avatarUrl    String?   @map("avatar_url")
+  active       Boolean   @default(true)
+  deleted      Boolean   @default(false)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdById  String    @map("created_by_id") @db.Uuid
+  updatedById  String?   @map("updated_by_id") @db.Uuid
+  deletedById  String?   @map("deleted_by_id") @db.Uuid
+  createdBy    User      @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  createdUsers User[]    @relation("UserCreatedBy")
+  updatedBy    User?     @relation("UserUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedUsers User[]    @relation("UserUpdatedBy")
+  deletedBy    User?     @relation("UserDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  deletedUsers User[]    @relation("UserDeletedBy")
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rolesCreated       Role[]     @relation("RoleCreatedBy")
+  rolesUpdated       Role[]     @relation("RoleUpdatedBy")
+  rolesDeleted       Role[]     @relation("RoleDeletedBy")
+  categoriesCreated  Category[] @relation("CategoryCreatedBy")
+  categoriesUpdated  Category[] @relation("CategoryUpdatedBy")
+  categoriesDeleted  Category[] @relation("CategoryDeletedBy")
+  productsCreated    Product[]  @relation("ProductCreatedBy")
+  productsUpdated    Product[]  @relation("ProductUpdatedBy")
+  productsDeleted    Product[]  @relation("ProductDeletedBy")
 
   @@index([roleId])
+  @@index([active, deleted])
   @@map("users")
 }
 
 model Category {
-  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
-  name      String
-  slug      String    @unique
-  active    Boolean   @default(true)
-  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
-  products  Product[]
+  id          String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  name        String
+  slug        String    @unique
+  description String    @default("")
+  active      Boolean   @default(true)
+  deleted     Boolean   @default(false)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdById String    @map("created_by_id") @db.Uuid
+  updatedById String?   @map("updated_by_id") @db.Uuid
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+  createdBy   User      @relation("CategoryCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?     @relation("CategoryUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedBy   User?     @relation("CategoryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  products    Product[]
 
-  @@index([active, deletedAt])
+  @@index([active, deleted])
   @@map("categories")
 }
 
@@ -54,13 +97,20 @@ model Product {
   priceAmount Int       @map("price_amount")
   imageUrl    String    @map("image_url")
   active      Boolean   @default(true)
+  deleted     Boolean   @default(false)
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+  createdById String    @map("created_by_id") @db.Uuid
+  updatedById String?   @map("updated_by_id") @db.Uuid
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+  createdBy   User      @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?     @relation("ProductUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedBy   User?     @relation("ProductDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   categoryId  String    @map("category_id") @db.Uuid
   category    Category  @relation(fields: [categoryId], references: [id])
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([categoryId])
-  @@index([active, deletedAt])
+  @@index([active, deleted])
   @@map("products")
 }

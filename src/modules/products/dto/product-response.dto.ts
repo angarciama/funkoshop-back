@@ -1,7 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { AuditFieldsDto } from '../../../common/dto/audit-fields.dto.js';
 import { ProductCategorySummaryDto } from './product-category.dto.js';
 
-export class ProductResponseDto {
+export class ProductResponseDto extends AuditFieldsDto {
   @ApiProperty({ format: 'uuid' })
   id!: string;
 

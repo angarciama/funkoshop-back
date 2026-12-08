@@ -8,6 +8,7 @@ describe('UsersService', () => {
 
   const prisma = {
     user: {
+      findFirst: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
       findMany: vi.fn(),
@@ -25,7 +26,22 @@ describe('UsersService', () => {
     avatarUrl: null,
     createdAt: new Date('2026-01-01'),
     updatedAt: new Date('2026-01-02'),
-    role: { id: 'role-1', code: 'customer', name: 'Cliente', createdAt: new Date() },
+    active: true,
+    deleted: false,
+    deletedAt: null,
+    createdById: 'user-1',
+    updatedById: null,
+    deletedById: null,
+    role: {
+      id: 'role-1',
+      code: 'customer',
+      name: 'Cliente',
+      description: '',
+      active: true,
+      deleted: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
   };
 
   beforeEach(async () => {
@@ -37,14 +53,14 @@ describe('UsersService', () => {
   });
 
   it('findMe returns public user fields', async () => {
-    prisma.user.findUnique.mockResolvedValue(sampleUser);
+    prisma.user.findFirst.mockResolvedValue(sampleUser);
     const result = await service.findMe('user-1');
     expect(result.role).toBe('customer');
     expect(result).not.toHaveProperty('passwordHash');
   });
 
   it('findMe throws when missing', async () => {
-    prisma.user.findUnique.mockResolvedValue(null);
+    prisma.user.findFirst.mockResolvedValue(null);
     await expect(service.findMe('missing')).rejects.toBeInstanceOf(NotFoundException);
   });
 

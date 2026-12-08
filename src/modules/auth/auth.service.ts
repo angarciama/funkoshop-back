@@ -6,6 +6,9 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { User } from '@prisma/client';
+import { auditOnCreate } from '../../common/domain/audit.constants.js';
+import { catalogRowWhere } from '../../common/domain/catalog.constants.js';
+import { newDbUuid } from '../../common/domain/db-uuid.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { JwtPayload } from './auth.types.js';
 import type { AuthResponseDto, AuthUserResponseDto } from './dto/auth-response.dto.js';
@@ -15,7 +18,9 @@ import { PasswordService } from './password.service.js';
 
 const CUSTOMER_ROLE_CODE = 'customer';
 
-type UserWithRole = User & { role: { code: string } };
+type UserWithRole = User & {
+  role: { code: string; active: boolean; deleted: boolean };
+};
 
 @Injectable()
 export class AuthService {
@@ -30,8 +35,8 @@ export class AuthService {
       throw new BadRequestException('password and passwordConfirm must match');
     }
 
-    const role = await this.prisma.role.findUnique({
-      where: { code: CUSTOMER_ROLE_CODE },
+    const role = await this.prisma.role.findFirst({
+      where: { code: CUSTOMER_ROLE_CODE, ...catalogRowWhere },
     });
     if (!role) {
       throw new BadRequestException('customer role is not configured in the database');
@@ -52,13 +57,16 @@ export class AuthService {
     }
 
     const passwordHash = await this.passwords.hash(dto.password);
+    const id = await newDbUuid(this.prisma);
     const user = await this.prisma.user.create({
       data: {
+        id,
         email,
         username,
         fullName: dto.fullName.trim(),
         passwordHash,
-        roleId: role.id,
+        role: { connect: { id: role.id } },
+        ...auditOnCreate(id),
       },
       include: { role: true },
     });
@@ -78,6 +86,9 @@ export class AuthService {
     if (!user || !valid) {
       throw new UnauthorizedException('invalid email or password');
     }
+    if (!this.isAccountUsable(user) || !this.isRoleUsable(user.role)) {
+      throw new UnauthorizedException('invalid email or password');
+    }
 
     return this.buildAuthResponse(user);
   }
@@ -89,6 +100,14 @@ export class AuthService {
       accessToken,
       user: this.toAuthUser(user),
     };
+  }
+
+  private isAccountUsable(user: User): boolean {
+    return user.active && !user.deleted;
+  }
+
+  private isRoleUsable(role: { active: boolean; deleted: boolean }): boolean {
+    return role.active && !role.deleted;
   }
 
   private toAuthUser(user: UserWithRole): AuthUserResponseDto {
