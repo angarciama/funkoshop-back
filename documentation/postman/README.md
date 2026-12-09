@@ -2,6 +2,8 @@
 
 Artefactos para probar la API v1 (contrato en Swagger `/api/docs`).
 
+Índice general: [../README.md](../README.md).
+
 ## Archivos
 
 | Archivo | Uso |

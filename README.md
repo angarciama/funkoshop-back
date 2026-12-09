@@ -6,6 +6,7 @@ Backend del e-commerce **Funkoshop** (figuras Funko Pop). API REST con **NestJS*
 
 | Recurso | Contenido |
 |---------|-----------|
+| [documentation/README.md](./documentation/README.md) | Índice (arquitectura, contexto, ADR, changelog) |
 | [documentation/postman/](./documentation/postman/) | Colección y entorno Postman (API v1) |
 | Swagger (app en marcha) | `http://localhost:3000/api/docs` |
 
