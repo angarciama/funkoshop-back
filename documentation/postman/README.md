@@ -1,6 +1,8 @@
 # Postman — Funkoshop API v1
 
-Artefactos para probar la API ([base-project.md](../base-project.md) §7).
+Artefactos para probar la API v1 (contrato en Swagger `/api/docs`).
+
+Índice general: [../README.md](../README.md).
 
 ## Archivos
 
