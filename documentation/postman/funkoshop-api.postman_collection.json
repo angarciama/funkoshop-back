@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "f8a1b2c3-d4e5-6789-abcd-ef0123456789",
     "name": "Funkoshop API v1",
-    "description": "Colección alineada con [base-project.md](../base-project.md) §7.\n\n**Variables (entorno):** `baseUrl`, `accessToken`.\n\n**Auth:** ejecuta *Login admin (dev)* para guardar el token.\n\n**Swagger:** `http://localhost:3000/api/docs`",
+    "description": "Colección Funkoshop API v1.\n\n**Variables (entorno):** `baseUrl`, `accessToken`.\n\n**Auth:** ejecuta *Login admin (dev)* para guardar el token.\n\n**Swagger:** `http://localhost:3000/api/docs`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
