@@ -161,6 +161,55 @@
       ]
     },
     {
+      "name": "Roles & permissions",
+      "item": [
+        {
+          "name": "GET permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/permissions",
+            "description": "**Implementado.** Requiere servicio `GET /permissions` (admin seed)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET roles",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles",
+            "description": "**Implementado.** `roles:read`."
+          },
+          "response": []
+        },
+        {
+          "name": "GET role by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/roles/{{roleId}}",
+            "description": "**Implementado.** Variable `roleId` (UUID)."
+          },
+          "response": []
+        },
+        {
+          "name": "PUT role permissions",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoints\": [\n    { \"method\": \"GET\", \"path\": \"/users\" },\n    { \"method\": \"GET\", \"path\": \"/users/:id\" }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/roles/{{roleId}}/permissions",
+            "description": "**Implementado.** Servicio `PUT /roles/:id/permissions` — reemplaza el conjunto completo de endpoints."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "Users",
       "item": [
         {
@@ -201,7 +250,7 @@
                 { "key": "limit", "value": "20" }
               ]
             },
-            "description": "**Implementado.** Rol `admin`."
+            "description": "**Implementado.** Permiso `users:read` (admin seed)."
           },
           "response": []
         },

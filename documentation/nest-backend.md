@@ -217,11 +217,14 @@ src/
     prisma.service.ts
   common/
     decorators/
-      roles.decorator.ts      # @Roles('admin', 'operator')
+      require-endpoint.decorator.ts     # @RequireService({ method, path }) p. ej. GET /users
       current-user.decorator.ts
+    domain/
+      api-endpoints.catalog.ts          # catálogo HTTP (sincronizado con seed SQL)
+      api-endpoint.utils.ts
     guards/
       jwt-auth.guard.ts
-      roles.guard.ts
+      permissions.guard.ts
     filters/
       http-exception.filter.ts
     dto/
@@ -230,6 +233,7 @@ src/
     health/
     auth/
     users/
+    roles/
     categories/
     products/
 ```
@@ -268,20 +272,34 @@ Rutas **sin** prefijo `api/v1` (probes de orquestador). `@Public()`.
 |----------|-------|
 | `GET /users/me` | JWT |
 | `PATCH /users/me` | JWT |
-| `GET /users` | JWT + `@Roles('admin')` |
-| `GET /users/:id` | JWT + `admin` |
-| `POST /users/:id/enable` | `admin` |
-| `POST /users/:id/disable` | `admin` (no sobre sí mismo) |
-| `DELETE /users/:id` | `admin` → soft delete (no sobre sí mismo) |
+| `GET /users` | JWT + servicio `GET /users` |
+| `GET /users/:id` | JWT + `GET /users/:id` |
+| `POST /users/:id/enable` | `POST /users/:id/enable` |
+| `POST /users/:id/disable` | `POST /users/:id/disable` (no sobre sí mismo) |
+| `DELETE /users/:id` | `DELETE /users/:id` → soft delete (no sobre sí mismo) |
+
+### 6.4.1 Roles y permisos
+
+Tablas `permissions` (`method`, `path` relativo a `/api/v1`, p. ej. `GET` + `/users`), `role_permissions`. El JWT sigue llevando `role` (`roles.code`); en cada request `JwtStrategy` carga `endpoints: { method, path }[]` del rol.
+
+| Endpoint API (bajo `/api/v1`) | Servicio en BD |
+|-------------------------------|----------------|
+| `GET /permissions` | `GET` + `/permissions` |
+| `GET /roles` | `GET` + `/roles` |
+| `PUT /roles/:id/permissions` | body `{ endpoints: [{ method, path }] }` |
+
+Rutas `@Public()` (catálogo tienda, auth) figuran en el catálogo para asignación en UI; la aplicación solo exige el servicio en rutas con `@RequireService(...)` (p. ej. `GET /users`). Seed: `admin` → todos los servicios; `customer` → perfil (`GET|PATCH /users/me`) y auth en BD, sin `GET /users`.
 
 ### 6.5 Categories
 
 | Endpoint | Guard |
 |----------|-------|
 | `GET /categories` | público (`active` y `deleted=false`) |
-| `POST /categories/:id/enable` | `admin` → `active=true` (no si `deleted`) |
-| `POST /categories/:id/disable` | `admin` → `active=false` |
-| `DELETE /categories/:id` | `admin` → soft delete |
+| `POST /categories` | `categories:create` |
+| `PATCH /categories/:id` | `categories:update` |
+| `POST /categories/:id/enable` | `categories:enable` |
+| `POST /categories/:id/disable` | `categories:disable` |
+| `DELETE /categories/:id` | `categories:delete` |
 
 ### 6.6 Products
 
@@ -289,13 +307,13 @@ Rutas **sin** prefijo `api/v1` (probes de orquestador). `@Public()`.
 |----------|-------|
 | `GET /products` | público; `page`, `limit`, `categorySlug`; `deleted=false` y `active` |
 | `GET /products/:id` | público |
-| `POST /products` | `admin` |
-| `PATCH /products/:id` | `admin` (sin `active`; usar enable/disable) |
-| `POST /products/:id/enable` | `admin` |
-| `POST /products/:id/disable` | `admin` |
-| `DELETE /products/:id` | `admin` → soft delete |
+| `POST /products` | `products:create` |
+| `PATCH /products/:id` | `products:update` (sin `active`; usar enable/disable) |
+| `POST /products/:id/enable` | `products:enable` |
+| `POST /products/:id/disable` | `products:disable` |
+| `DELETE /products/:id` | `products:delete` |
 
-Rol `operator` queda definido en BD para uso futuro; MVP puede tratarlo como no privilegiado salvo que se documenten rutas específicas.
+Rol `operator` queda en BD sin permisos de panel hasta asignarlos vía `PUT /roles/:id/permissions`.
 
 ---
 

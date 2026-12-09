@@ -82,6 +82,61 @@ ALTER TABLE roles
     FOREIGN KEY (deleted_by_id) REFERENCES users (id) ON DELETE SET NULL;
 
 -- -----------------------------------------------------------------------------
+-- Permisos (catálogo del sistema; sin auditoría)
+-- -----------------------------------------------------------------------------
+CREATE TABLE permissions (
+  id          UUID PRIMARY KEY DEFAULT uuidv7(),
+  method      TEXT NOT NULL,
+  path        TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  CONSTRAINT permissions_method_path_uq UNIQUE (method, path)
+);
+
+CREATE TABLE role_permissions (
+  role_id       UUID NOT NULL REFERENCES roles (id) ON DELETE CASCADE,
+  permission_id UUID NOT NULL REFERENCES permissions (id) ON DELETE CASCADE,
+  PRIMARY KEY (role_id, permission_id)
+);
+
+INSERT INTO permissions (method, path, description)
+VALUES
+  ('POST', '/auth/register', 'Registro de cliente'),
+  ('POST', '/auth/login', 'Inicio de sesión'),
+  ('GET', '/health', 'Liveness (sin prefijo api/v1)'),
+  ('GET', '/ready', 'Readiness (sin prefijo api/v1)'),
+  ('GET', '/users/me', 'Perfil del usuario autenticado'),
+  ('PATCH', '/users/me', 'Actualizar perfil propio'),
+  ('GET', '/users', 'Listar usuarios (admin)'),
+  ('GET', '/users/:id', 'Detalle de usuario (admin)'),
+  ('POST', '/users/:id/enable', 'Habilitar usuario'),
+  ('POST', '/users/:id/disable', 'Deshabilitar usuario'),
+  ('DELETE', '/users/:id', 'Baja lógica de usuario'),
+  ('GET', '/permissions', 'Catálogo de servicios/endpoints'),
+  ('GET', '/roles', 'Listar roles'),
+  ('GET', '/roles/:id', 'Detalle de rol'),
+  ('POST', '/roles', 'Crear rol'),
+  ('PATCH', '/roles/:id', 'Actualizar rol'),
+  ('PUT', '/roles/:id/permissions', 'Asignar endpoints a un rol'),
+  ('POST', '/roles/:id/enable', 'Habilitar rol'),
+  ('POST', '/roles/:id/disable', 'Deshabilitar rol'),
+  ('DELETE', '/roles/:id', 'Baja lógica de rol'),
+  ('GET', '/categories', 'Listar categorías'),
+  ('GET', '/categories/by-slug/:slug', 'Categoría por slug'),
+  ('GET', '/categories/:id', 'Detalle de categoría'),
+  ('POST', '/categories', 'Crear categoría'),
+  ('PATCH', '/categories/:id', 'Actualizar categoría'),
+  ('POST', '/categories/:id/enable', 'Habilitar categoría'),
+  ('POST', '/categories/:id/disable', 'Deshabilitar categoría'),
+  ('DELETE', '/categories/:id', 'Baja lógica de categoría'),
+  ('GET', '/products', 'Listar productos'),
+  ('GET', '/products/:id', 'Detalle de producto'),
+  ('POST', '/products', 'Crear producto'),
+  ('PATCH', '/products/:id', 'Actualizar producto'),
+  ('POST', '/products/:id/enable', 'Habilitar producto'),
+  ('POST', '/products/:id/disable', 'Deshabilitar producto'),
+  ('DELETE', '/products/:id', 'Baja lógica de producto');
+
+-- -----------------------------------------------------------------------------
 -- Categorías y productos
 -- -----------------------------------------------------------------------------
 CREATE TABLE categories (
@@ -179,6 +234,22 @@ BEGIN
 END $$;
 
 COMMIT;
+
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r
+CROSS JOIN permissions p
+WHERE r.code = 'admin';
+
+INSERT INTO role_permissions (role_id, permission_id)
+SELECT r.id, p.id
+FROM roles r
+JOIN permissions p ON (
+  (p.method = 'POST' AND p.path IN ('/auth/login', '/auth/register'))
+  OR (p.method = 'GET' AND p.path = '/users/me')
+  OR (p.method = 'PATCH' AND p.path = '/users/me')
+)
+WHERE r.code = 'customer';
 
 -- -----------------------------------------------------------------------------
 -- Usuarios semilla adicionales (desarrollo) — Password: ChangeMe123!

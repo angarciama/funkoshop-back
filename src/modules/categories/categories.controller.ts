@@ -23,7 +23,8 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
-import { Roles } from '../../common/decorators/roles.decorator.js';
+import { RequireService } from '../../common/decorators/require-endpoint.decorator.js';
+import { Endpoint } from '../../common/domain/api-endpoints.catalog.js';
 import type { RequestUser } from '../auth/auth.types.js';
 import { CategoriesService } from './categories.service.js';
 import { CategoryResponseDto } from './dto/category-response.dto.js';
@@ -59,7 +60,7 @@ export class CategoriesController {
   }
 
   @Post()
-  @Roles('admin')
+  @RequireService(Endpoint.CategoriesCreate)
   @ApiBearerAuth('access-token')
   @ApiCreatedResponse({ type: CategoryResponseDto })
   @ApiConflictResponse({ description: 'slug duplicado' })
@@ -73,7 +74,7 @@ export class CategoriesController {
   }
 
   @Patch(':id')
-  @Roles('admin')
+  @RequireService(Endpoint.CategoriesUpdate)
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: CategoryResponseDto })
   @ApiNotFoundResponse()
@@ -89,7 +90,7 @@ export class CategoriesController {
   }
 
   @Post(':id/enable')
-  @Roles('admin')
+  @RequireService(Endpoint.CategoriesEnable)
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: CategoryResponseDto })
   @ApiNotFoundResponse()
@@ -103,7 +104,7 @@ export class CategoriesController {
   }
 
   @Post(':id/disable')
-  @Roles('admin')
+  @RequireService(Endpoint.CategoriesDisable)
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: CategoryResponseDto })
   @ApiNotFoundResponse()
@@ -117,7 +118,7 @@ export class CategoriesController {
   }
 
   @Delete(':id')
-  @Roles('admin')
+  @RequireService(Endpoint.CategoriesDelete)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('access-token')
   @ApiNotFoundResponse()

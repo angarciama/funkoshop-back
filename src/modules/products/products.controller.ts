@@ -23,7 +23,8 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
-import { Roles } from '../../common/decorators/roles.decorator.js';
+import { RequireService } from '../../common/decorators/require-endpoint.decorator.js';
+import { Endpoint } from '../../common/domain/api-endpoints.catalog.js';
 import type { RequestUser } from '../auth/auth.types.js';
 import { CreateProductDto } from './dto/create-product.dto.js';
 import { ListProductsQueryDto } from './dto/list-products-query.dto.js';
@@ -53,7 +54,7 @@ export class ProductsController {
   }
 
   @Post()
-  @Roles('admin')
+  @RequireService(Endpoint.ProductsCreate)
   @ApiBearerAuth('access-token')
   @ApiCreatedResponse({ type: ProductResponseDto })
   @ApiUnauthorizedResponse()
@@ -66,7 +67,7 @@ export class ProductsController {
   }
 
   @Patch(':id')
-  @Roles('admin')
+  @RequireService(Endpoint.ProductsUpdate)
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: ProductResponseDto })
   @ApiNotFoundResponse()
@@ -81,7 +82,7 @@ export class ProductsController {
   }
 
   @Post(':id/enable')
-  @Roles('admin')
+  @RequireService(Endpoint.ProductsEnable)
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: ProductResponseDto })
   @ApiNotFoundResponse()
@@ -95,7 +96,7 @@ export class ProductsController {
   }
 
   @Post(':id/disable')
-  @Roles('admin')
+  @RequireService(Endpoint.ProductsDisable)
   @ApiBearerAuth('access-token')
   @ApiOkResponse({ type: ProductResponseDto })
   @ApiNotFoundResponse()
@@ -109,7 +110,7 @@ export class ProductsController {
   }
 
   @Delete(':id')
-  @Roles('admin')
+  @RequireService(Endpoint.ProductsDelete)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiBearerAuth('access-token')
   @ApiNoContentResponse({ description: 'Baja lógica: deleted=true y active=false' })

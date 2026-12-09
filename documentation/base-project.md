@@ -322,7 +322,7 @@ funkoshop-back/
 
 - Controllers delgados; lógica en services; acceso a datos en repositorios o Prisma service.
 - DTOs de entrada/salida; nunca devolver entidades con `password_hash`.
-- Guards: `JwtAuthGuard`, `RolesGuard` con `@Roles('admin')` (códigos de `roles.code`).
+- Guards: `JwtAuthGuard`, `PermissionsGuard` con `@RequireService({ method, path })` (catálogo HTTP en BD + `api-endpoints.catalog.ts`).
 - Config validada al arranque (`DATABASE_URL`, `JWT_SECRET`, `PORT`, `CORS_ORIGINS`).
 - Esquema MVP vía SQL reproducible; evolución con migraciones SQL o Prisma migrate (una política).
 - Logging estructurado; correlation id en requests (interceptor).

@@ -8,6 +8,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
+import { RolesModule } from './modules/roles/roles.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
 async function bootstrap() {
@@ -47,7 +48,14 @@ async function bootstrap() {
 
   const swaggerDocument = () =>
     SwaggerModule.createDocument(app, openApiConfig, {
-      include: [HealthModule, AuthModule, UsersModule, CategoriesModule, ProductsModule],
+      include: [
+        HealthModule,
+        AuthModule,
+        UsersModule,
+        RolesModule,
+        CategoriesModule,
+        ProductsModule,
+      ],
     });
 
   SwaggerModule.setup('api/docs', app, swaggerDocument, {
