@@ -71,9 +71,12 @@ model User {
   categoriesCreated Category[] @relation("CategoryCreatedBy")
   categoriesUpdated Category[] @relation("CategoryUpdatedBy")
   categoriesDeleted Category[] @relation("CategoryDeletedBy")
-  productsCreated   Product[]  @relation("ProductCreatedBy")
-  productsUpdated   Product[]  @relation("ProductUpdatedBy")
-  productsDeleted   Product[]  @relation("ProductDeletedBy")
+  productsCreated          Product[]           @relation("ProductCreatedBy")
+  productsUpdated          Product[]           @relation("ProductUpdatedBy")
+  productsDeleted          Product[]           @relation("ProductDeletedBy")
+  productInventoryCreated  ProductInventory[]  @relation("ProductInventoryCreatedBy")
+  productInventoryUpdated  ProductInventory[]  @relation("ProductInventoryUpdatedBy")
+  inventoryMovementsCreated InventoryMovement[] @relation("InventoryMovementCreatedBy")
 
   @@index([roleId])
   @@index([active, deleted])
@@ -118,11 +121,49 @@ model Product {
   updatedById String?   @map("updated_by_id") @db.Uuid
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
   deletedById String?   @map("deleted_by_id") @db.Uuid
-  createdBy   User      @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy   User?     @relation("ProductUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
-  deletedBy   User?     @relation("ProductDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  createdBy   User              @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy   User?             @relation("ProductUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  deletedBy   User?             @relation("ProductDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  inventory   ProductInventory?
+  movements   InventoryMovement[]
 
   @@index([categoryId])
   @@index([active, deleted])
   @@map("products")
+}
+
+model ProductInventory {
+  productId           String   @id @map("product_id") @db.Uuid
+  quantityOnHand      Int      @default(0) @map("quantity_on_hand")
+  quantityReserved    Int      @default(0) @map("quantity_reserved")
+  quantityAvailable   Int      @default(dbgenerated("(quantity_on_hand - quantity_reserved)")) @map("quantity_available")
+  lowStockThreshold   Int?     @map("low_stock_threshold")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById         String   @map("created_by_id") @db.Uuid
+  updatedAt           DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedById         String?  @map("updated_by_id") @db.Uuid
+  product             Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  createdBy           User     @relation("ProductInventoryCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy           User?    @relation("ProductInventoryUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@index([quantityAvailable])
+  @@map("product_inventory")
+}
+
+model InventoryMovement {
+  id            String   @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  movementType  String   @map("movement_type")
+  quantityDelta Int      @map("quantity_delta")
+  referenceType String?  @map("reference_type")
+  referenceId   String?  @map("reference_id") @db.Uuid
+  note          String   @default("")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById   String   @map("created_by_id") @db.Uuid
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  createdBy     User     @relation("InventoryMovementCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([productId])
+  @@index([createdAt(sort: Desc)])
+  @@map("inventory_movements")
 }

@@ -6,6 +6,8 @@ Cambios relevantes del proyecto (API, esquema, seguridad). Formato inspirado en 
 
 ### Added
 
+- Módulo `inventory`: tablas `product_inventory` e `inventory_movements`, endpoints admin (ajustes, entradas, movimientos, low-stock).
+- Stock en respuestas públicas de productos (`stockOnHand`, `stockReserved`, `stockAvailable`, `inStock`); `initialStock` opcional al crear producto; filtro `inStock` en listado.
 - Estructura de documentación en `documentation/` (architecture, context, adr, changelog).
 - RBAC por servicios HTTP (`permissions.method` + `permissions.path`).
 - Módulo `roles` (CRUD, asignación de endpoints, `GET /permissions`).

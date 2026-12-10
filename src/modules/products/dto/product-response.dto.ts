@@ -27,6 +27,18 @@ export class ProductResponseDto extends AuditFieldsDto {
   @ApiProperty({ type: ProductCategorySummaryDto })
   category!: ProductCategorySummaryDto;
 
+  @ApiProperty({ description: 'Unidades físicas en almacén' })
+  stockOnHand!: number;
+
+  @ApiProperty({ description: 'Unidades reservadas (carritos/pedidos futuros)' })
+  stockReserved!: number;
+
+  @ApiProperty({ description: 'Unidades disponibles para compra' })
+  stockAvailable!: number;
+
+  @ApiProperty()
+  inStock!: boolean;
+
   @ApiProperty()
   createdAt!: Date;
 }

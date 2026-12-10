@@ -17,7 +17,8 @@
 
 - Catálogo público de categorías y productos.
 - Registro, login y perfil propio.
-- Panel admin: categorías, productos, usuarios, roles y asignación de servicios HTTP por rol.
+- Panel admin: categorías, productos, inventario, usuarios, roles y asignación de servicios HTTP por rol.
+- Tienda: stock visible en listado y detalle de productos.
 
 ## Fuera de alcance implementado
 

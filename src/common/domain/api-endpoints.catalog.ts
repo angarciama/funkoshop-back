@@ -54,6 +54,11 @@ export const SERVICE_ENDPOINT_CATALOG: CatalogEndpoint[] = [
   e('POST', '/products/:id/enable', 'Habilitar producto'),
   e('POST', '/products/:id/disable', 'Deshabilitar producto'),
   e('DELETE', '/products/:id', 'Baja lógica de producto'),
+  e('GET', '/inventory/products/:productId', 'Stock de un producto (admin)'),
+  e('GET', '/inventory/movements', 'Historial de movimientos de inventario'),
+  e('GET', '/inventory/low-stock', 'Productos bajo umbral de stock'),
+  e('POST', '/inventory/products/:productId/adjustments', 'Ajuste manual de inventario'),
+  e('POST', '/inventory/products/:productId/receipts', 'Entrada de mercancía'),
 ];
 
 /** Atajos para decoradores en controladores. */
@@ -82,4 +87,9 @@ export const Endpoint = {
   ProductsEnable: { method: 'POST', path: '/products/:id/enable' },
   ProductsDisable: { method: 'POST', path: '/products/:id/disable' },
   ProductsDelete: { method: 'DELETE', path: '/products/:id' },
+  InventoryProductGet: { method: 'GET', path: '/inventory/products/:productId' },
+  InventoryMovementsList: { method: 'GET', path: '/inventory/movements' },
+  InventoryLowStock: { method: 'GET', path: '/inventory/low-stock' },
+  InventoryProductAdjust: { method: 'POST', path: '/inventory/products/:productId/adjustments' },
+  InventoryProductReceipt: { method: 'POST', path: '/inventory/products/:productId/receipts' },
 } as const satisfies Record<string, ServiceEndpointRef>;

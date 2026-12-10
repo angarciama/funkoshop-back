@@ -9,6 +9,8 @@ erDiagram
   roles ||--o{ users : role_id
   roles }o--o{ permissions : role_permissions
   categories ||--o{ products : category_id
+  products ||--|| product_inventory : product_id
+  products ||--o{ inventory_movements : product_id
   users ||--o{ users : created_by_id
 ```
 
@@ -20,6 +22,8 @@ erDiagram
 | `users` | `role_id`, perfil, lifecycle + auditoría |
 | `categories` | `slug` único |
 | `products` | `price_amount` entero (COP), `image_url`, FK categoría |
+| `product_inventory` | Stock 1:1; `quantity_on_hand`, `quantity_reserved`, `quantity_available` (generada) |
+| `inventory_movements` | Libro mayor append-only (`receipt`, `adjustment`, reservas futuras) |
 
 ## Reglas de negocio en BD
 

@@ -134,7 +134,12 @@ VALUES
   ('PATCH', '/products/:id', 'Actualizar producto'),
   ('POST', '/products/:id/enable', 'Habilitar producto'),
   ('POST', '/products/:id/disable', 'Deshabilitar producto'),
-  ('DELETE', '/products/:id', 'Baja lógica de producto');
+  ('DELETE', '/products/:id', 'Baja lógica de producto'),
+  ('GET', '/inventory/products/:productId', 'Stock de un producto (admin)'),
+  ('GET', '/inventory/movements', 'Historial de movimientos de inventario'),
+  ('GET', '/inventory/low-stock', 'Productos bajo umbral de stock'),
+  ('POST', '/inventory/products/:productId/adjustments', 'Ajuste manual de inventario'),
+  ('POST', '/inventory/products/:productId/receipts', 'Entrada de mercancía');
 
 -- -----------------------------------------------------------------------------
 -- Categorías y productos
@@ -179,6 +184,43 @@ CREATE TABLE products (
 
 CREATE INDEX products_category_id_idx ON products (category_id);
 CREATE INDEX products_active_deleted_idx ON products (active, deleted);
+
+-- -----------------------------------------------------------------------------
+-- Inventario (1:1 producto; movimientos append-only)
+-- -----------------------------------------------------------------------------
+CREATE TABLE product_inventory (
+  product_id          UUID PRIMARY KEY REFERENCES products (id) ON DELETE RESTRICT,
+  quantity_on_hand    INTEGER NOT NULL DEFAULT 0 CHECK (quantity_on_hand >= 0),
+  quantity_reserved   INTEGER NOT NULL DEFAULT 0 CHECK (quantity_reserved >= 0),
+  quantity_available  INTEGER GENERATED ALWAYS AS (quantity_on_hand - quantity_reserved) STORED,
+  low_stock_threshold INTEGER CHECK (low_stock_threshold IS NULL OR low_stock_threshold >= 0),
+  created_at          TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_by_id       UUID NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
+  updated_at          TIMESTAMPTZ,
+  updated_by_id       UUID REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT product_inventory_reserved_ck CHECK (quantity_reserved <= quantity_on_hand),
+  CONSTRAINT product_inventory_available_ck CHECK (quantity_available >= 0)
+);
+
+CREATE INDEX product_inventory_available_idx ON product_inventory (quantity_available);
+
+CREATE TABLE inventory_movements (
+  id             UUID PRIMARY KEY DEFAULT uuidv7(),
+  product_id     UUID NOT NULL REFERENCES products (id) ON DELETE RESTRICT,
+  movement_type  TEXT NOT NULL,
+  quantity_delta INTEGER NOT NULL CHECK (quantity_delta <> 0),
+  reference_type TEXT,
+  reference_id   UUID,
+  note           TEXT NOT NULL DEFAULT '',
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+  created_by_id  UUID NOT NULL REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT inventory_movements_type_ck CHECK (
+    movement_type IN ('receipt', 'adjustment', 'reserve', 'release', 'sale')
+  )
+);
+
+CREATE INDEX inventory_movements_product_id_idx ON inventory_movements (product_id);
+CREATE INDEX inventory_movements_created_at_idx ON inventory_movements (created_at DESC);
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -346,3 +388,32 @@ FROM (
 JOIN categories c ON c.slug = v.category_slug
 CROSS JOIN users a
 WHERE a.email = 'admin@funkoshop.local';
+
+INSERT INTO product_inventory (product_id, quantity_on_hand, low_stock_threshold, created_by_id)
+SELECT
+  p.id,
+  v.quantity_on_hand,
+  v.low_stock_threshold,
+  a.id
+FROM (
+  VALUES
+    ('Avatar maestro del aire', 25, 5),
+    ('Wall-e', 12, 3),
+    ('Deadpool', 0, 2),
+    ('Stitch', 8, 2),
+    ('Iron Man', 40, 10)
+) AS v(product_name, quantity_on_hand, low_stock_threshold)
+JOIN products p ON p.name = v.product_name
+CROSS JOIN users a
+WHERE a.email = 'admin@funkoshop.local';
+
+INSERT INTO inventory_movements (product_id, movement_type, quantity_delta, reference_type, note, created_by_id)
+SELECT
+  pi.product_id,
+  'receipt',
+  pi.quantity_on_hand,
+  'manual',
+  'Stock inicial semilla',
+  pi.created_by_id
+FROM product_inventory pi
+WHERE pi.quantity_on_hand > 0;
