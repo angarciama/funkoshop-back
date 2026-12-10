@@ -8,6 +8,7 @@ import {
   softDeleteCatalogRow,
 } from '../../common/domain/catalog-lifecycle.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { InventoryService } from '../inventory/inventory.service.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
 import type { ListProductsQueryDto } from './dto/list-products-query.dto.js';
 import type { PaginatedProductsResponseDto } from './dto/paginated-products-response.dto.js';
@@ -15,11 +16,14 @@ import type { ProductResponseDto } from './dto/product-response.dto.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
 import { toProductResponseDto } from './products.mapper.js';
 
-const productInclude = { category: true } as const;
+const productInclude = { category: true, inventory: true } as const;
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly inventory: InventoryService,
+  ) {}
 
   async findAll(query: ListProductsQueryDto): Promise<PaginatedProductsResponseDto> {
     if (query.categoryId && query.categorySlug) {
@@ -36,6 +40,12 @@ export class ProductsService {
     }
     if (query.categorySlug) {
       where.category = { ...catalogRowWhere, slug: query.categorySlug.trim().toLowerCase() };
+    }
+    if (query.inStock === true) {
+      where.inventory = { quantityAvailable: { gt: 0 } };
+    }
+    if (query.inStock === false) {
+      where.OR = [{ inventory: { is: null } }, { inventory: { quantityAvailable: { lte: 0 } } }];
     }
 
     const page = query.page;
@@ -82,17 +92,25 @@ export class ProductsService {
   async create(dto: CreateProductDto, actorId: string): Promise<ProductResponseDto> {
     await this.assertCategoryAvailable(dto.categoryId);
 
-    const product = await this.prisma.product.create({
-      data: {
-        name: dto.name.trim(),
-        description: dto.description.trim(),
-        priceAmount: dto.priceAmount,
-        imageUrl: dto.imageUrl.trim(),
-        active: dto.active ?? true,
-        category: { connect: { id: dto.categoryId } },
-        ...auditOnCreate(actorId),
-      },
-      include: productInclude,
+    const initialStock = dto.initialStock ?? 0;
+
+    const product = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          name: dto.name.trim(),
+          description: dto.description.trim(),
+          priceAmount: dto.priceAmount,
+          imageUrl: dto.imageUrl.trim(),
+          active: dto.active ?? true,
+          category: { connect: { id: dto.categoryId } },
+          ...auditOnCreate(actorId),
+        },
+      });
+      await this.inventory.createForProduct(tx, created.id, actorId, initialStock);
+      return tx.product.findFirstOrThrow({
+        where: { id: created.id },
+        include: productInclude,
+      });
     });
     return toProductResponseDto(product);
   }

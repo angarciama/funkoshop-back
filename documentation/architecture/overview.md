@@ -22,6 +22,7 @@ flowchart LR
 | `roles` | CRUD de roles, asignación de servicios HTTP, catálogo `GET /permissions` |
 | `categories` | Catálogo público + mutaciones admin |
 | `products` | Listado/detalle público + mutaciones admin |
+| `inventory` | Stock por producto, ajustes/entradas y movimientos (admin) |
 
 Infraestructura compartida: `src/prisma/`, `src/config/`, `src/common/`.
 

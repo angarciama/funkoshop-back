@@ -41,4 +41,14 @@ export class CreateProductDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Stock inicial; si se omite, el producto empieza con 0 unidades',
+    minimum: 0,
+    example: 10,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  initialStock?: number;
 }

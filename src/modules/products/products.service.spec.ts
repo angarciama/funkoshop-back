@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { InventoryService } from '../inventory/inventory.service.js';
 import { ProductsService } from './products.service.js';
 
 describe('ProductsService', () => {
@@ -11,12 +12,18 @@ describe('ProductsService', () => {
       findMany: vi.fn(),
       count: vi.fn(),
       findFirst: vi.fn(),
+      findFirstOrThrow: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
     },
     category: {
       findFirst: vi.fn(),
     },
+    $transaction: vi.fn(),
+  };
+
+  const inventory = {
+    createForProduct: vi.fn(),
   };
 
   const actorId = 'admin-user-id';
@@ -50,6 +57,17 @@ describe('ProductsService', () => {
     deletedById: null,
     categoryId: 'cat-1',
     category,
+    inventory: {
+      productId: 'prod-1',
+      quantityOnHand: 10,
+      quantityReserved: 0,
+      quantityAvailable: 10,
+      lowStockThreshold: null,
+      createdAt: new Date(),
+      createdById: actorId,
+      updatedAt: null,
+      updatedById: null,
+    },
     createdAt: new Date(),
     updatedAt: null,
   };
@@ -57,7 +75,11 @@ describe('ProductsService', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ProductsService, { provide: PrismaService, useValue: prisma }],
+      providers: [
+        ProductsService,
+        { provide: PrismaService, useValue: prisma },
+        { provide: InventoryService, useValue: inventory },
+      ],
     }).compile();
     service = module.get(ProductsService);
   });
