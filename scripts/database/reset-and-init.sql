@@ -139,7 +139,12 @@ VALUES
   ('GET', '/inventory/movements', 'Historial de movimientos de inventario'),
   ('GET', '/inventory/low-stock', 'Productos bajo umbral de stock'),
   ('POST', '/inventory/products/:productId/adjustments', 'Ajuste manual de inventario'),
-  ('POST', '/inventory/products/:productId/receipts', 'Entrada de mercancía');
+  ('POST', '/inventory/products/:productId/receipts', 'Entrada de mercancía'),
+  ('GET', '/cart/me', 'Carrito del usuario autenticado'),
+  ('POST', '/cart/me/items', 'Añadir o incrementar ítem en carrito'),
+  ('PATCH', '/cart/me/items/:productId', 'Actualizar cantidad de un ítem'),
+  ('DELETE', '/cart/me/items/:productId', 'Quitar ítem del carrito'),
+  ('DELETE', '/cart/me', 'Vaciar carrito');
 
 -- -----------------------------------------------------------------------------
 -- Categorías y productos
@@ -222,6 +227,29 @@ CREATE TABLE inventory_movements (
 CREATE INDEX inventory_movements_product_id_idx ON inventory_movements (product_id);
 CREATE INDEX inventory_movements_created_at_idx ON inventory_movements (created_at DESC);
 
+-- -----------------------------------------------------------------------------
+-- Carrito (un carrito por usuario)
+-- -----------------------------------------------------------------------------
+CREATE TABLE carts (
+  id         UUID PRIMARY KEY DEFAULT uuidv7(),
+  user_id    UUID NOT NULL UNIQUE REFERENCES users (id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ
+);
+
+CREATE TABLE cart_items (
+  id         UUID PRIMARY KEY DEFAULT uuidv7(),
+  cart_id    UUID NOT NULL REFERENCES carts (id) ON DELETE CASCADE,
+  product_id UUID NOT NULL REFERENCES products (id) ON DELETE RESTRICT,
+  quantity   INTEGER NOT NULL CHECK (quantity > 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ,
+  CONSTRAINT cart_items_cart_product_uq UNIQUE (cart_id, product_id)
+);
+
+CREATE INDEX cart_items_cart_id_idx ON cart_items (cart_id);
+CREATE INDEX cart_items_product_id_idx ON cart_items (product_id);
+
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- -----------------------------------------------------------------------------
@@ -288,8 +316,10 @@ SELECT r.id, p.id
 FROM roles r
 JOIN permissions p ON (
   (p.method = 'POST' AND p.path IN ('/auth/login', '/auth/register'))
-  OR (p.method = 'GET' AND p.path = '/users/me')
-  OR (p.method = 'PATCH' AND p.path = '/users/me')
+  OR (p.method = 'GET' AND p.path IN ('/users/me', '/cart/me'))
+  OR (p.method = 'PATCH' AND p.path IN ('/users/me', '/cart/me/items/:productId'))
+  OR (p.method = 'POST' AND p.path = '/cart/me/items')
+  OR (p.method = 'DELETE' AND p.path IN ('/cart/me', '/cart/me/items/:productId'))
 )
 WHERE r.code = 'customer';
 

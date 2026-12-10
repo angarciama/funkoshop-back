@@ -18,13 +18,13 @@
 - Catálogo público de categorías y productos.
 - Registro, login y perfil propio.
 - Panel admin: categorías, productos, inventario, usuarios, roles y asignación de servicios HTTP por rol.
-- Tienda: stock visible en listado y detalle de productos.
+- Tienda: stock visible en listado y detalle de productos; carrito propio con reserva de inventario.
 
 ## Fuera de alcance implementado
 
 | Capacidad | Estado |
 |-----------|--------|
-| Carrito (`cart`) | No implementado |
+| Carrito (`cart`) | Implementado (cliente autenticado; reserva stock) |
 | Pedidos / checkout (`orders`) | No implementado |
 | Pagos | No implementado |
 | Búsqueda full-text en productos | No implementado |

@@ -9,7 +9,11 @@ import type { ListInventoryMovementsQueryDto } from './dto/list-inventory-moveme
 import type { LowStockResponseDto } from './dto/low-stock-response.dto.js';
 import type { PaginatedInventoryMovementsResponseDto } from './dto/paginated-inventory-movements-response.dto.js';
 import type { ProductInventoryResponseDto } from './dto/product-inventory-response.dto.js';
-import { INVENTORY_REFERENCE_MANUAL, type InventoryMovementType } from './inventory.constants.js';
+import {
+  INVENTORY_REFERENCE_CART,
+  INVENTORY_REFERENCE_MANUAL,
+  type InventoryMovementType,
+} from './inventory.constants.js';
 import {
   toInventoryMovementResponseDto,
   toLowStockProductDto,
@@ -155,6 +159,68 @@ export class InventoryService {
       });
 
       return toProductInventoryResponseDto(updated);
+    });
+  }
+
+  /** Positivo reserva más unidades; negativo libera reserva (carrito). */
+  async changeReservation(
+    db: InventoryDb,
+    input: {
+      productId: string;
+      delta: number;
+      actorId: string;
+      cartId: string;
+      note?: string;
+    },
+  ): Promise<void> {
+    if (input.delta === 0) {
+      return;
+    }
+
+    const inventory = await this.lockInventory(db, input.productId);
+
+    if (input.delta > 0) {
+      if (inventory.quantityAvailable < input.delta) {
+        throw new BadRequestException('insufficient stock');
+      }
+      await db.productInventory.update({
+        where: { productId: input.productId },
+        data: {
+          quantityReserved: inventory.quantityReserved + input.delta,
+          ...auditOnUpdate(input.actorId),
+        },
+      });
+      await this.recordMovement(db, {
+        productId: input.productId,
+        movementType: 'reserve',
+        quantityDelta: input.delta,
+        referenceType: INVENTORY_REFERENCE_CART,
+        referenceId: input.cartId,
+        note: input.note?.trim() ?? '',
+        actorId: input.actorId,
+      });
+      return;
+    }
+
+    const releaseQty = -input.delta;
+    if (inventory.quantityReserved < releaseQty) {
+      throw new BadRequestException('invalid reservation release');
+    }
+    await db.productInventory.update({
+      where: { productId: input.productId },
+      data: {
+        quantityReserved: inventory.quantityReserved - releaseQty,
+        ...auditOnUpdate(input.actorId),
+      },
+    });
+    await this.recordMovement(db, {
+      productId: input.productId,
+      movementType: 'release',
+      quantityDelta: -releaseQty,
+      referenceType: INVENTORY_REFERENCE_CART,
+      referenceId: input.cartId,
+      note: input.note?.trim() ?? '',
+      actorId: input.actorId,
     });
   }
 

@@ -6,6 +6,7 @@ Cambios relevantes del proyecto (API, esquema, seguridad). Formato inspirado en 
 
 ### Added
 
+- Módulo `cart`: tablas `carts` y `cart_items`, API `/cart/me` (cliente); reserva/liberación de stock vía inventario.
 - Módulo `inventory`: tablas `product_inventory` e `inventory_movements`, endpoints admin (ajustes, entradas, movimientos, low-stock).
 - Stock en respuestas públicas de productos (`stockOnHand`, `stockReserved`, `stockAvailable`, `inStock`); `initialStock` opcional al crear producto; filtro `inStock` en listado.
 - Estructura de documentación en `documentation/` (architecture, context, adr, changelog).

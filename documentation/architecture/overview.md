@@ -23,6 +23,7 @@ flowchart LR
 | `categories` | Catálogo público + mutaciones admin |
 | `products` | Listado/detalle público + mutaciones admin |
 | `inventory` | Stock por producto, ajustes/entradas y movimientos (admin) |
+| `cart` | Carrito por usuario (`/cart/me`) con reserva de stock |
 
 Infraestructura compartida: `src/prisma/`, `src/config/`, `src/common/`.
 
