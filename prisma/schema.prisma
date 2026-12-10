@@ -77,6 +77,7 @@ model User {
   productInventoryCreated  ProductInventory[]  @relation("ProductInventoryCreatedBy")
   productInventoryUpdated  ProductInventory[]  @relation("ProductInventoryUpdatedBy")
   inventoryMovementsCreated InventoryMovement[] @relation("InventoryMovementCreatedBy")
+  cart                      Cart?
 
   @@index([roleId])
   @@index([active, deleted])
@@ -126,10 +127,38 @@ model Product {
   deletedBy   User?             @relation("ProductDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   inventory   ProductInventory?
   movements   InventoryMovement[]
+  cartItems   CartItem[]
 
   @@index([categoryId])
   @@index([active, deleted])
   @@map("products")
+}
+
+model Cart {
+  id        String     @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  userId    String     @unique @map("user_id") @db.Uuid
+  createdAt DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime?  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+
+  @@map("carts")
+}
+
+model CartItem {
+  id        String    @id @default(dbgenerated("uuidv7()")) @db.Uuid
+  cartId    String    @map("cart_id") @db.Uuid
+  productId String    @map("product_id") @db.Uuid
+  quantity  Int
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+  cart      Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, productId])
+  @@index([cartId])
+  @@index([productId])
+  @@map("cart_items")
 }
 
 model ProductInventory {

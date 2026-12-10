@@ -4,9 +4,8 @@ Orden sugerido para cerrar el flujo de compra. Sin fechas comprometidas; actuali
 
 | Fase | Entregable | Notas |
 |------|------------|--------|
-| **Hecho** | Catálogo, auth, usuarios, RBAC por endpoint, health | MVP actual |
-| **Siguiente** | Módulo `cart` | Ítems por usuario, cantidades |
-| **Después** | Módulo `orders` + checkout | Transacción, snapshot de precios |
+| **Hecho** | Catálogo, auth, usuarios, RBAC, inventario, carrito | MVP tienda + backoffice |
+| **Siguiente** | Módulo `orders` + checkout | Transacción, snapshot de precios |
 | **Opcional** | Pagos | Pasarela + estados de pedido |
 | **Mejora catálogo** | Búsqueda `q`, destacados | Query en `GET /products` |
 | **Mejora media** | Storage de imágenes | `@nestjs/storage` o URLs firmadas |

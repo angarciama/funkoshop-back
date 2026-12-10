@@ -59,6 +59,11 @@ export const SERVICE_ENDPOINT_CATALOG: CatalogEndpoint[] = [
   e('GET', '/inventory/low-stock', 'Productos bajo umbral de stock'),
   e('POST', '/inventory/products/:productId/adjustments', 'Ajuste manual de inventario'),
   e('POST', '/inventory/products/:productId/receipts', 'Entrada de mercancía'),
+  e('GET', '/cart/me', 'Carrito del usuario autenticado'),
+  e('POST', '/cart/me/items', 'Añadir o incrementar ítem en carrito'),
+  e('PATCH', '/cart/me/items/:productId', 'Actualizar cantidad de un ítem'),
+  e('DELETE', '/cart/me/items/:productId', 'Quitar ítem del carrito'),
+  e('DELETE', '/cart/me', 'Vaciar carrito'),
 ];
 
 /** Atajos para decoradores en controladores. */
@@ -92,4 +97,9 @@ export const Endpoint = {
   InventoryLowStock: { method: 'GET', path: '/inventory/low-stock' },
   InventoryProductAdjust: { method: 'POST', path: '/inventory/products/:productId/adjustments' },
   InventoryProductReceipt: { method: 'POST', path: '/inventory/products/:productId/receipts' },
+  CartGetMe: { method: 'GET', path: '/cart/me' },
+  CartAddItem: { method: 'POST', path: '/cart/me/items' },
+  CartUpdateItem: { method: 'PATCH', path: '/cart/me/items/:productId' },
+  CartRemoveItem: { method: 'DELETE', path: '/cart/me/items/:productId' },
+  CartClear: { method: 'DELETE', path: '/cart/me' },
 } as const satisfies Record<string, ServiceEndpointRef>;

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "f8a1b2c3-d4e5-6789-abcd-ef0123456789",
     "name": "Funkoshop API v1",
-    "description": "Colección Funkoshop API v1.\n\n**Variables (entorno):** `baseUrl`, `accessToken`.\n\n**Auth:** ejecuta *Login admin (dev)* para guardar el token.\n\n**Swagger:** `http://localhost:3000/api/docs`",
+    "description": "Colección Funkoshop API v1.\n\n**Variables (entorno):** `baseUrl`, `probeBaseUrl`, `accessToken`.\n\n**Auth:** *Login admin (dev)* o *Login customer (dev)* guardan `accessToken`.\n\n**IDs:** sustituye UUIDs de ejemplo por ids reales (p. ej. desde GET /products).\n\n**Swagger:** `http://localhost:3000/api/docs`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -77,6 +77,41 @@
             },
             "url": "{{baseUrl}}/auth/login",
             "description": "**Implementado.** Credenciales del seed `scripts/database/reset-and-init.sql`."
+          },
+          "response": []
+        },
+        {
+          "name": "Login customer (dev)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const saveToken = () => {",
+                  "  if (pm.response.code !== 200) return;",
+                  "  const json = pm.response.json();",
+                  "  if (json.accessToken) {",
+                  "    pm.collectionVariables.set('accessToken', json.accessToken);",
+                  "    pm.environment.set('accessToken', json.accessToken);",
+                  "  }",
+                  "};",
+                  "saveToken();",
+                  "pm.test('Login OK', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"customer@funkoshop.local\",\n  \"password\": \"ChangeMe123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "**Implementado.** Rol `customer` — permisos de carrito y perfil."
           },
           "response": []
         },
@@ -410,10 +445,11 @@
                 { "key": "limit", "value": "20" },
                 { "key": "categorySlug", "value": "series-infantiles" },
                 { "key": "categoryId", "value": "", "disabled": true },
+                { "key": "inStock", "value": "true", "disabled": true, "description": "Solo con stock disponible" },
                 { "key": "q", "value": "", "disabled": true, "description": "Fase 2" }
               ]
             },
-            "description": "**Implementado.** Público; `categoryId` o `categorySlug` (no ambos)."
+            "description": "**Implementado.** Público; `categoryId` o `categorySlug` (no ambos). Respuesta incluye `stockOnHand`, `stockReserved`, `stockAvailable`, `inStock`."
           },
           "response": []
         },
@@ -424,7 +460,7 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/products/00000000-0000-7000-8000-000000000000",
-            "description": "**Implementado.** Sustituye el UUID."
+            "description": "**Implementado.** Sustituye el UUID. Incluye campos de stock."
           },
           "response": []
         },
@@ -435,10 +471,10 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Avatar maestro del aire\",\n  \"description\": \"Funko Pop Avatar\",\n  \"priceAmount\": 35000,\n  \"imageUrl\": \"https://example.com/products/avatar.png\",\n  \"categoryId\": \"00000000-0000-7000-8000-000000000000\",\n  \"active\": true\n}"
+              "raw": "{\n  \"name\": \"Avatar maestro del aire\",\n  \"description\": \"Funko Pop Avatar\",\n  \"priceAmount\": 35000,\n  \"imageUrl\": \"https://example.com/products/avatar.png\",\n  \"categoryId\": \"00000000-0000-7000-8000-000000000000\",\n  \"active\": true,\n  \"initialStock\": 10\n}"
             },
             "url": "{{baseUrl}}/products",
-            "description": "**Implementado.** `categoryId` de categoría activa."
+            "description": "**Implementado.** `categoryId` de categoría activa. `initialStock` opcional (default 0); crea fila en inventario."
           },
           "response": []
         },
@@ -483,6 +519,142 @@
             "header": [],
             "url": "{{baseUrl}}/products/00000000-0000-7000-8000-000000000000",
             "description": "**Implementado.** Soft delete."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Inventory",
+      "item": [
+        {
+          "name": "GET inventory by product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/inventory/products/00000000-0000-7000-8000-000000000000",
+            "description": "**Implementado.** Admin. Sustituye `productId`."
+          },
+          "response": []
+        },
+        {
+          "name": "GET inventory movements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/inventory/movements?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["inventory", "movements"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "productId", "value": "", "disabled": true },
+                { "key": "movementType", "value": "reserve", "disabled": true }
+              ]
+            },
+            "description": "**Implementado.** Admin. Filtros opcionales `productId`, `movementType` (`receipt`, `adjustment`, `reserve`, `release`, `sale`)."
+          },
+          "response": []
+        },
+        {
+          "name": "GET inventory low-stock",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/inventory/low-stock",
+            "description": "**Implementado.** Admin. Productos bajo umbral o sin stock disponible."
+          },
+          "response": []
+        },
+        {
+          "name": "POST inventory adjustment",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantityDelta\": -1,\n  \"note\": \"Ajuste manual Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/inventory/products/00000000-0000-7000-8000-000000000000/adjustments",
+            "description": "**Implementado.** Admin. Delta sobre `quantity_on_hand` (negativo reduce)."
+          },
+          "response": []
+        },
+        {
+          "name": "POST inventory receipt",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 5,\n  \"note\": \"Entrada mercancía Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/inventory/products/00000000-0000-7000-8000-000000000000/receipts",
+            "description": "**Implementado.** Admin. Incrementa stock físico."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Cart",
+      "item": [
+        {
+          "name": "GET my cart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/cart/me",
+            "description": "**Implementado.** Cliente (o admin). Crea carrito vacío si no existe. Permiso `GET /cart/me`."
+          },
+          "response": []
+        },
+        {
+          "name": "POST add cart item",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"00000000-0000-7000-8000-000000000000\",\n  \"quantity\": 1\n}"
+            },
+            "url": "{{baseUrl}}/cart/me/items",
+            "description": "**Implementado.** Añade o incrementa cantidad. Reserva stock (`reserve` en inventario). Usa *Login customer (dev)*."
+          },
+          "response": []
+        },
+        {
+          "name": "PATCH cart item quantity",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}"
+            },
+            "url": "{{baseUrl}}/cart/me/items/00000000-0000-7000-8000-000000000000",
+            "description": "**Implementado.** Cantidad absoluta en la línea. Ajusta reserva en inventario."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE cart item",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/cart/me/items/00000000-0000-7000-8000-000000000000",
+            "description": "**Implementado.** Libera reserva de la línea."
+          },
+          "response": []
+        },
+        {
+          "name": "DELETE clear cart",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/cart/me",
+            "description": "**Implementado.** Vacía todas las líneas y libera reservas."
           },
           "response": []
         }
